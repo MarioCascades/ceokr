@@ -4,7 +4,7 @@
 
 **Document Status:** CURRENT
 
-**Last Updated:** 2026-11-07
+**Last Updated:** 2026-12-02
 
 This document records architectural decisions that have been intentionally
 adopted for the CascadEffects Performance Platform.
@@ -1379,3 +1379,65 @@ The following are completed and must not be reopened as pending work:
 ## Future changes
 
 Any additional refinements should be recorded as incremental improvements in Platform Backlog. A confirmed regression in one of these completed behaviors should be tracked as a defect, not used to relabel the entire application as incomplete.
+
+---
+
+# 30. Headwaters Performance Optimization and Evidence-Based Diagnosis
+
+Headwaters performance optimization is an active improvement initiative for
+the completed current-scope application. It is not a new application-build
+milestone and does not authorize broad refactoring.
+
+The objective is to identify and reduce the actual source of observed
+application latency while preserving all existing business behavior,
+calculations, authentication, authorization, tenant isolation, RLS behavior,
+data integrity, persistence, historical compatibility, and established
+workflows.
+
+Potential contributors must be evaluated separately:
+
+- Headwaters application code and request orchestration
+- Supabase API and PostgREST request overhead
+- PostgreSQL query execution, connection acquisition, and resource behavior
+- Vercel function execution and cold starts
+- Network routing and geographic placement
+- Interactions among these layers
+
+### Evidence and diagnosis rules
+
+1. Source patterns that appear sequential, repetitive, or broad are
+   investigation candidates, not confirmed performance defects.
+2. Browser timing, Vercel function timing, Supabase API timing, and PostgreSQL
+   execution timing are distinct measurements and must not be conflated.
+3. Where possible, correlate the same production request across browser,
+   Vercel, Supabase API, and database evidence.
+4. Do not attribute latency to Vercel, Supabase, application code, or regional
+   routing without supporting evidence.
+5. Do not recommend paid-plan upgrades or region changes as substitutes for
+   diagnosis.
+6. Preserve completed optimization workstreams unless evidence identifies a
+   regression or a specific remaining bottleneck.
+
+### Implementation safeguards
+
+- Measure before optimizing.
+- Preserve all existing logical functions and security boundaries.
+- Do not remove duplicate-looking checks or reads until their purpose,
+  authorization guarantees, and data-integrity implications are understood.
+- Do not parallelize initialization writes without a separate concurrency,
+  idempotency, and persistence-safety review.
+- Before editing a source file, inspect the latest complete original file
+  supplied by Mario for that exact file.
+- Explain the measured issue and proposed minimal change, and obtain Mario's
+  approval before preparing a replacement.
+- No schema, SQL, infrastructure, plan, region, or production deployment
+  changes are authorized by the investigation itself.
+
+The current investigation checkpoint and execution plan are recorded in
+**Headwaters Performance Optimization Waypoint, Version 1.2, December 2,
+2026**.
+
+Status
+
+Active improvement / diagnosis only
+

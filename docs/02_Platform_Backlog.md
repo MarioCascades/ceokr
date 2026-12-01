@@ -4,7 +4,7 @@
 
 **Document Status:** CURRENT
 
-**Last Updated:** 2026-11-07
+**Last Updated:** 2026-12-02
 
 This document tracks intentionally deferred architecture, product
 capabilities, migration work, and future platform work.
@@ -47,11 +47,153 @@ Recruitment remains a monthly workflow. Agenda remains a shared current-state wo
 
 ## Active work
 
-**No active core application-development milestone is currently open.**
+**No active core application-development milestone is open.**
 
-The next work item will be an improvement explicitly selected by Mario. Until then, the project is in a stable completion/maintenance state.
+One explicitly selected improvement initiative is active: **Headwaters
+Performance Optimization**. This is a measured diagnosis and improvement
+effort for the completed application, not a reopening of core application
+development.
+
+The current task is to identify whether observed latency is attributable to
+Headwaters application code, Supabase, Vercel, network/region behavior, or a
+combination. No code, database, infrastructure, plan, region, or production
+deployment change is authorized until evidence supports a specific proposal
+and Mario approves it.
+
+The current execution checkpoint is **Headwaters Performance Optimization
+Waypoint, Version 1.2, December 2, 2026**. The immediate priority is
+request-correlated production measurement, followed by measurement of the
+strongest code-side candidates. Completed optimization workstreams remain
+complete unless new evidence establishes a regression or a remaining
+bottleneck.
 
 ---
+
+
+
+---
+
+# Active Improvement: Headwaters Performance Optimization
+
+**Status**
+
+ACTIVE / EVIDENCE-BASED DIAGNOSIS
+
+This initiative improves speed and responsiveness in the existing Headwaters
+application while preserving the completed product scope and all established
+behavior.
+
+It is not authorization to redesign, broadly refactor, remove functionality,
+change database structures, change infrastructure, upgrade plans, or deploy
+unapproved changes.
+
+## Completed optimization workstreams
+
+The following workstreams remain complete based on Mario's confirmation:
+
+1. Dashboard data loading optimization.
+2. Runtime navigation loading optimization.
+3. Request-scoped authentication and authorization lookup reuse.
+
+Do not reopen these items unless evidence identifies a regression or a
+specific remaining bottleneck.
+
+## Current investigation objective
+
+Establish whether the observed latency is primarily caused by:
+
+- Headwaters application code and request orchestration
+- Supabase API/PostgREST overhead
+- PostgreSQL execution, connection acquisition, or resource behavior
+- Vercel function execution or cold starts
+- Network routing or geographic placement
+- A combination of these factors
+
+Source-level patterns are candidates for measurement, not confirmed defects.
+The prior browser observation of approximately 3.54 seconds TTFB establishes
+that most of that measured wait occurred before the first response byte; it
+does not identify the responsible layer.
+
+Previously reviewed Supabase slow-query entries were administrative/metadata
+and WAL backup operations. They did not establish slow Headwaters application
+queries. Aggregate Vercel observations have not yet been correlated to the
+same browser request.
+
+## Priority sequence
+
+### 1. Request-correlated production measurement
+
+Capture a controlled Runtime request and correlate:
+
+- Browser request and timing
+- Exact Vercel deployment and request/trace log
+- Function duration and outgoing Supabase calls
+- Supabase API activity
+- PostgreSQL execution evidence, where available
+
+Record missing correlation capability explicitly rather than inferring a
+cause from unrelated aggregate dashboards.
+
+### 2. Measure Runtime orchestration
+
+Measure the time and query count of the Runtime request stages, beginning with
+organization/user-management retrieval and permission resolution. Preserve
+every required authorization check and tenant boundary.
+
+### 3. Measure current-month initialization separately
+
+Determine how often an existing current-month Runtime request enters
+initialization/reconciliation, and measure its reads, writes, and duration.
+Do not bypass or parallelize persistence operations without a separate
+idempotency, concurrency, and data-integrity review.
+
+### 4. Approve only evidence-supported changes
+
+For each proposed change:
+
+- identify the measured bottleneck
+- explain the smallest safe change
+- describe functional, security, and data-integrity risks
+- obtain Mario's explicit approval
+- inspect the latest complete original source file before editing
+- validate comparable user journeys after the change
+
+If evidence points to Vercel, Supabase, or network routing, investigate that
+layer instead of changing application code by default.
+
+## Measurement journeys
+
+Use comparable observations for:
+
+1. Initial Runtime load.
+2. Agenda → Client Performance.
+3. Client Performance → Agenda.
+
+Add separate measurements for CascadEffects Dashboard, CascadEffects
+individual Runtime, and Indie Ortho Overall Practice Performance where needed.
+Collect at least five comparable observations per journey where practical;
+report median and slowest observations.
+
+## Non-negotiable safeguards
+
+- Preserve all existing functions, calculations, workflows, permissions,
+  tenant isolation, persistence, and historical records.
+- Measure before optimizing.
+- Treat source snapshots as investigation references, not edit sources.
+- Require Mario's latest complete original file before any source edit.
+- Obtain approval before preparing a replacement or making a change.
+- No SQL, schema, database configuration, Vercel/Supabase region, plan, or
+  production deployment changes without explicit approval.
+- Do not recommend paid upgrades without evidence of a specific need.
+
+The detailed current checkpoint is maintained in
+**Headwaters Performance Optimization Waypoint, Version 1.2, December 2,
+2026**.
+
+Priority
+
+High for diagnosis; implementation priority depends on measured evidence.
+
 
 # Historical Development Backlog and Deferred Capabilities
 
