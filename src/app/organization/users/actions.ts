@@ -14,6 +14,7 @@ import {
   activateMemberObjective,
   createMemberKeyResult,
   updateMemberKeyResult,
+  moveMemberKeyResult,
   deleteMemberKeyResult,
   hideMemberKeyResult,
   activateMemberKeyResult,
@@ -341,6 +342,25 @@ export async function updateMemberKeyResultAction(
     organizationId,
     membershipId,
     input
+  );
+}
+
+
+/* ==========================================================
+   Move Member Key Result Between Objectives
+========================================================== */
+
+export async function moveMemberKeyResultAction(
+  organizationId: string,
+  membershipId: string,
+  keyResultId: string,
+  destinationObjectiveId: string
+): Promise<MemberKeyResult> {
+  return moveMemberKeyResult(
+    organizationId,
+    membershipId,
+    keyResultId,
+    destinationObjectiveId
   );
 }
 

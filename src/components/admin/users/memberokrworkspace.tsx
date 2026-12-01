@@ -14,6 +14,7 @@ import {
   activateMemberObjectiveAction,
   createMemberKeyResultAction,
   updateMemberKeyResultAction,
+  moveMemberKeyResultAction,
   hideMemberKeyResultAction,
   activateMemberKeyResultAction,
   deleteMemberKeyResultAction,
@@ -1038,6 +1039,129 @@ export default function MemberOKRWorkspace({
 
 
   /* ========================================================
+     Key Result Move Between Objectives
+  ======================================================== */
+
+  async function moveKeyResultToObjective(
+    keyResultId: string,
+    destinationObjectiveId: string
+  ) {
+    if (!membershipId) {
+      return;
+    }
+
+    const sourceObjective = objectives.find(
+      (objective) =>
+        objective.keyResults.some(
+          (keyResult) => keyResult.id === keyResultId
+        )
+    );
+
+    if (!sourceObjective) {
+      return;
+    }
+
+    if (sourceObjective.id === destinationObjectiveId) {
+      return;
+    }
+
+    const sourceKeyResult =
+      sourceObjective.keyResults.find(
+        (keyResult) => keyResult.id === keyResultId
+      );
+
+    if (!sourceKeyResult) {
+      return;
+    }
+
+    try {
+      setError(null);
+      setReorderingObjectiveId(destinationObjectiveId);
+
+      const movedKeyResult =
+        await moveMemberKeyResultAction(
+          organizationId,
+          membershipId,
+          keyResultId,
+          destinationObjectiveId
+        );
+
+      setObjectives((items) =>
+        items.map((objective) => {
+          if (objective.id === sourceObjective.id) {
+            return {
+              ...objective,
+              keyResults: objective.keyResults.filter(
+                (keyResult) => keyResult.id !== keyResultId
+              ),
+            };
+          }
+
+          if (objective.id === destinationObjectiveId) {
+            return {
+              ...objective,
+              keyResults: [
+                ...objective.keyResults,
+                {
+                  ...movedKeyResult,
+                  initiatives: sourceKeyResult.initiatives,
+                },
+              ].sort(
+                (a, b) => a.position - b.position
+              ),
+            };
+          }
+
+          return objective;
+        })
+      );
+    } catch (caughtError) {
+      setError(
+        caughtError instanceof Error
+          ? caughtError.message
+          : "Failed to move Key Result to the selected Objective."
+      );
+    } finally {
+      setReorderingObjectiveId(null);
+      setDraggedKeyResultId(null);
+    }
+  }
+
+  async function handleKeyResultDrop(
+    destinationObjectiveId: string,
+    draggedId: string,
+    targetKeyResultId?: string
+  ) {
+    const sourceObjective = objectives.find(
+      (objective) =>
+        objective.keyResults.some(
+          (keyResult) => keyResult.id === draggedId
+        )
+    );
+
+    if (!sourceObjective) {
+      return;
+    }
+
+    if (sourceObjective.id !== destinationObjectiveId) {
+      await moveKeyResultToObjective(
+        draggedId,
+        destinationObjectiveId
+      );
+      return;
+    }
+
+    if (targetKeyResultId) {
+      await reorderKeyResults(
+        destinationObjectiveId,
+        draggedId,
+        targetKeyResultId
+      );
+    }
+  }
+
+
+  /* ========================================================
      Key Result Hide
      --------------------------------------------------------
      Hiding a Key Result removes it from the active Member
@@ -1748,7 +1872,7 @@ export default function MemberOKRWorkspace({
                   setDraggedObjectiveId(objective.id);
                 }}
                 onDragOver={(event) => {
-                  if (draggedObjectiveId) {
+                  if (draggedObjectiveId || draggedKeyResultId) {
                     event.preventDefault();
                     event.dataTransfer.dropEffect = "move";
                   }
@@ -1760,6 +1884,11 @@ export default function MemberOKRWorkspace({
                   if (draggedObjectiveId) {
                     void reorderObjectives(
                       draggedObjectiveId,
+                      objective.id
+                    );
+                  } else if (draggedKeyResultId) {
+                    void moveKeyResultToObjective(
+                      draggedKeyResultId,
                       objective.id
                     );
                   }
@@ -1984,7 +2113,7 @@ export default function MemberOKRWorkspace({
                                 if (
                                   draggedKeyResultId
                                 ) {
-                                  void reorderKeyResults(
+                                  void handleKeyResultDrop(
                                     objective.id,
                                     draggedKeyResultId,
                                     keyResult.id

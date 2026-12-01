@@ -1464,6 +1464,102 @@ export async function updateMemberKeyResult(
 
 
 /* ==========================================================
+   Move Key Result Between Objectives
+========================================================== */
+
+/**
+ * Moves an existing persistent Member Key Result to another
+ * Objective owned by the same organization membership.
+ *
+ * Only the parent Objective and display position are changed.
+ * The Key Result ID and all other fields remain unchanged, so
+ * initiatives and historical Runtime relationships remain
+ * attached to the same Key Result record.
+ */
+export async function moveMemberKeyResult(
+  organizationId: string,
+  membershipId: string,
+  keyResultId: string,
+  destinationObjectiveId: string
+): Promise<MemberKeyResult> {
+
+  await requireMembership(
+    organizationId,
+    membershipId
+  );
+
+  const sourceObjectiveId =
+    await requireKeyResultOwnership(
+      organizationId,
+      membershipId,
+      keyResultId
+    );
+
+  await requireObjectiveOwnership(
+    organizationId,
+    membershipId,
+    destinationObjectiveId
+  );
+
+  if (
+    sourceObjectiveId ===
+    destinationObjectiveId
+  ) {
+    const {
+      data,
+      error,
+    } = await supabase
+      .from("member_key_results")
+      .select()
+      .eq("id", keyResultId)
+      .eq("member_objective_id", sourceObjectiveId)
+      .single();
+
+    if (error) {
+      throw new Error(
+        `Failed to load member Key Result: ${error.message}`
+      );
+    }
+
+    return mapKeyResult(
+      data as MemberKeyResultRecord
+    );
+  }
+
+  const destinationPosition =
+    await getNextKeyResultPosition(
+      destinationObjectiveId
+    );
+
+  const {
+    data,
+    error,
+  } = await supabase
+    .from("member_key_results")
+    .update({
+      member_objective_id: destinationObjectiveId,
+      position: destinationPosition,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", keyResultId)
+    .eq("member_objective_id", sourceObjectiveId)
+    .select()
+    .single();
+
+  if (error) {
+    throw new Error(
+      `Failed to move member Key Result: ${error.message}`
+    );
+  }
+
+  return mapKeyResult(
+    data as MemberKeyResultRecord
+  );
+
+}
+
+
+/* ==========================================================
    Hide Key Result
 ========================================================== */
 
