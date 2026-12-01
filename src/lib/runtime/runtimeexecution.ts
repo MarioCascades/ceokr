@@ -15,7 +15,7 @@ import {
 } from "@/lib/repositories/performanceinstancekeyresultrepository";
 
 import {
-  findPerformanceInstanceInitiativesByKeyResult,
+  findPerformanceInstanceInitiativesByKeyResults,
 } from "@/lib/repositories/performanceinstanceinitiativerepository";
 
 import {
@@ -917,12 +917,9 @@ async function buildRuntimeExecution(
   ======================================================== */
 
   const instanceInitiatives =
-    await Promise.all(
+    await findPerformanceInstanceInitiativesByKeyResults(
       instanceKeyResults.map(
-        (keyResult) =>
-          findPerformanceInstanceInitiativesByKeyResult(
-            keyResult.id
-          )
+        (keyResult) => keyResult.id
       )
     );
 
@@ -938,7 +935,7 @@ async function buildRuntimeExecution(
 
       instanceKeyResults,
 
-      instanceInitiatives.flat()
+      instanceInitiatives
     );
 
 

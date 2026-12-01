@@ -199,6 +199,55 @@ export async function deletePerformanceInstanceInitiative(
    Find By Key Result
 ========================================================== */
 
+/* ==========================================================
+   Find By Key Results
+
+   Loads initiatives for multiple Runtime Key Results in one
+   database request while preserving position ordering.
+========================================================== */
+
+export async function findPerformanceInstanceInitiativesByKeyResults(
+  performanceInstanceKeyResultIds: string[]
+): Promise<PerformanceInstanceInitiative[]> {
+  const uniqueKeyResultIds =
+    Array.from(new Set(performanceInstanceKeyResultIds));
+
+  if (uniqueKeyResultIds.length === 0) {
+    return [];
+  }
+
+  const { data, error } =
+    await supabase
+      .from(
+        "performance_instance_initiatives"
+      )
+      .select("*")
+      .in(
+        "performance_instance_key_result_id",
+        uniqueKeyResultIds
+      )
+      .order(
+        "position",
+        {
+          ascending: true,
+        }
+      );
+
+  if (error) {
+    throw new Error(
+      `Failed to load performance instance initiatives: ${error.message}`
+    );
+  }
+
+  return (
+    (data ?? []) as
+      PerformanceInstanceInitiativeRecord[]
+  ).map(
+    mapRecordToPerformanceInstanceInitiative
+  );
+}
+
+
 export async function findPerformanceInstanceInitiativesByKeyResult(
   performanceInstanceKeyResultId: string
 ): Promise<PerformanceInstanceInitiative[]> {
