@@ -247,10 +247,18 @@ export async function getOrCreateMemberPerformanceExecutionForMonth(
     );
 
   if (existing) {
-    await initializeMemberPerformanceInstance(
-      existing,
-      objectives
-    );
+    const now = new Date();
+    const currentPerformanceMonth =
+      `${now.getUTCFullYear()}-${(now.getUTCMonth() + 1)
+        .toString()
+        .padStart(2, "0")}-01`;
+
+    if (normalizedMonth === currentPerformanceMonth) {
+      await initializeMemberPerformanceInstance(
+        existing,
+        objectives
+      );
+    }
 
     return existing;
   }

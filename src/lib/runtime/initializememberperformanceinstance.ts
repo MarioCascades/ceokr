@@ -174,6 +174,8 @@ export async function initializeMemberPerformanceInstance(
         );
       } else {
         const configurationChanged =
+          instanceKeyResult.performanceInstanceObjectiveId !==
+            instanceObjective.id ||
           instanceKeyResult.title !==
             keyResult.title ||
           String(instanceKeyResult.target ?? "") !==
@@ -196,6 +198,8 @@ export async function initializeMemberPerformanceInstance(
                 performanceInstance.id,
               keyResultId:
                 instanceKeyResult.id,
+              performanceInstanceObjectiveId:
+                instanceObjective.id,
               title:
                 keyResult.title,
               target:

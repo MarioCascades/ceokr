@@ -175,6 +175,8 @@ export interface UpdatePerformanceInstanceKeyResultInput {
 
   keyResultId: string;
 
+  performanceInstanceObjectiveId?: string;
+
   title: string;
 
   target: unknown;
@@ -218,6 +220,13 @@ export async function updatePerformanceInstanceKeyResult(
         "performance_instance_key_results"
       )
       .update({
+        ...(input.performanceInstanceObjectiveId !== undefined
+          ? {
+              performance_instance_objective_id:
+                input.performanceInstanceObjectiveId,
+            }
+          : {}),
+
         title,
 
         target:
