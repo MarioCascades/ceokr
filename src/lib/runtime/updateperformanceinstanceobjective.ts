@@ -11,7 +11,7 @@
  */
 
 import {
-  findPerformanceInstancesByOrganization,
+  findPerformanceInstanceById,
 } from "@/lib/repositories/performanceinstancerepository";
 
 import {
@@ -84,17 +84,29 @@ export async function updatePerformanceInstanceObjective(
      Validate Performance Instance Ownership
   ======================================================== */
 
-  const performanceInstances =
-    await findPerformanceInstancesByOrganization(
-      organizationId
-    );
-
   const performanceInstance =
-    performanceInstances.find(
-      (instance) =>
-        instance.id ===
-        performanceInstanceId
-    );
+    await findPerformanceInstanceById(
+      organizationId,
+      performanceInstanceId
+    ).catch((error: unknown) => {
+      /*
+       * Preserve the existing error wording while using the
+       * targeted organization-scoped repository lookup.
+       */
+      if (
+        error instanceof Error &&
+        error.message.startsWith("Failed to load performance instance:")
+      ) {
+        throw new Error(
+          error.message.replace(
+            "Failed to load performance instance:",
+            "Failed to load performance instances:"
+          )
+        );
+      }
+
+      throw error;
+    });
 
   if (!performanceInstance) {
     throw new Error(

@@ -233,18 +233,34 @@ export async function getOrCreateMemberPerformanceExecutionForMonth(
       performanceMonth
     );
 
-  const existing =
-    await findPerformanceInstanceByMemberAndMonth(
-      normalizedOrganizationId,
-      memberId,
-      normalizedMonth
-    );
+  const [existingResult, objectivesResult] =
+    await Promise.allSettled([
+      findPerformanceInstanceByMemberAndMonth(
+        normalizedOrganizationId,
+        memberId,
+        normalizedMonth
+      ),
+      loadMemberOKRs(
+        normalizedOrganizationId,
+        membership.id
+      ),
+    ]);
 
-  const objectives =
-    await loadMemberOKRs(
-      normalizedOrganizationId,
-      membership.id
-    );
+  /*
+   * Preserve the original error precedence:
+   * the existing-instance lookup was performed first before
+   * Member OKR retrieval in the sequential implementation.
+   */
+  if (existingResult.status === "rejected") {
+    throw existingResult.reason;
+  }
+
+  if (objectivesResult.status === "rejected") {
+    throw objectivesResult.reason;
+  }
+
+  const existing = existingResult.value;
+  const objectives = objectivesResult.value;
 
   if (existing) {
     const now = new Date();

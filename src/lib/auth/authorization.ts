@@ -61,6 +61,7 @@
  * ==========================================================
  */
 
+import { cache } from "react";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import {
   getAuthorizationContext,
@@ -73,26 +74,25 @@ import {
 
 
 /* ==========================================================
-   Permission Result
+   Request-Scoped Permission Snapshot
 ========================================================== */
 
-type PermissionResolution = {
+type PermissionSnapshot = {
 
-  context: AuthorizationContext;
+  isPlatformSuperAdmin: boolean;
 
-  allowed: boolean;
+  permissionKeys: Set<string>;
 
 };
 
 
 /* ==========================================================
-   Resolve Permission
+   Resolve Permission Snapshot
 ========================================================== */
 
-async function resolvePermission(
-  organizationId: string,
-  permissionKey: string
-): Promise<PermissionResolution | null> {
+async function resolvePermissionSnapshot(
+  organizationId: string
+): Promise<PermissionSnapshot | null> {
 
   /* ========================================================
      Validate Organization
@@ -102,23 +102,6 @@ async function resolvePermission(
 
     throw new Error(
       "Organization is required."
-    );
-  }
-
-
-  /* ========================================================
-     Normalize Permission
-  ======================================================== */
-
-  const normalizedPermissionKey =
-    permissionKey
-      .trim()
-      .toLowerCase();
-
-  if (!normalizedPermissionKey) {
-
-    throw new Error(
-      "Permission key is required."
     );
   }
 
@@ -145,9 +128,9 @@ async function resolvePermission(
 
     return {
 
-      context,
+      isPlatformSuperAdmin: true,
 
-      allowed: true,
+      permissionKeys: new Set<string>(),
 
     };
   }
@@ -161,9 +144,9 @@ async function resolvePermission(
 
     return {
 
-      context,
+      isPlatformSuperAdmin: false,
 
-      allowed: false,
+      permissionKeys: new Set<string>(),
 
     };
   }
@@ -217,9 +200,9 @@ async function resolvePermission(
 
     return {
 
-      context,
+      isPlatformSuperAdmin: false,
 
-      allowed: false,
+      permissionKeys: new Set<string>(),
 
     };
   }
@@ -244,9 +227,9 @@ async function resolvePermission(
 
     return {
 
-      context,
+      isPlatformSuperAdmin: false,
 
-      allowed: false,
+      permissionKeys: new Set<string>(),
 
     };
   }
@@ -288,9 +271,9 @@ async function resolvePermission(
 
     return {
 
-      context,
+      isPlatformSuperAdmin: false,
 
-      allowed: false,
+      permissionKeys: new Set<string>(),
 
     };
   }
@@ -315,9 +298,9 @@ async function resolvePermission(
 
     return {
 
-      context,
+      isPlatformSuperAdmin: false,
 
-      allowed: false,
+      permissionKeys: new Set<string>(),
 
     };
   }
@@ -359,9 +342,9 @@ async function resolvePermission(
 
     return {
 
-      context,
+      isPlatformSuperAdmin: false,
 
-      allowed: false,
+      permissionKeys: new Set<string>(),
 
     };
   }
@@ -386,9 +369,9 @@ async function resolvePermission(
 
     return {
 
-      context,
+      isPlatformSuperAdmin: false,
 
-      allowed: false,
+      permissionKeys: new Set<string>(),
 
     };
   }
@@ -425,29 +408,39 @@ async function resolvePermission(
 
 
   /* ========================================================
-     Requested Permission
+     Build Permission Snapshot
   ======================================================== */
 
-  const permissionExists =
-    Boolean(
-      permissions?.some(
+  const permissionKeys =
+    new Set(
+      (permissions ?? []).map(
         (permission) =>
           permission.key
             .trim()
-            .toLowerCase() ===
-          normalizedPermissionKey
+            .toLowerCase()
       )
     );
 
-
   return {
 
-    context,
+    isPlatformSuperAdmin: false,
 
-    allowed: permissionExists,
+    permissionKeys,
 
   };
 }
+
+
+/**
+ * Reuses the complete effective permission set during the same
+ * React Server Component request for the same organization.
+ * This cache is not persistent and does not share results across
+ * independent users or requests. Outside a React cache context,
+ * React cache does not provide cross-call memoization.
+ */
+const getRequestPermissionSnapshot = cache(
+  resolvePermissionSnapshot
+);
 
 
 /* ==========================================================
@@ -459,17 +452,41 @@ export async function hasPermission(
   permissionKey: string
 ): Promise<boolean> {
 
-  const resolution =
-    await resolvePermission(
-      organizationId,
-      permissionKey
+  if (!organizationId) {
+
+    throw new Error(
+      "Organization is required."
+    );
+  }
+
+  const normalizedPermissionKey =
+    permissionKey
+      .trim()
+      .toLowerCase();
+
+  if (!normalizedPermissionKey) {
+
+    throw new Error(
+      "Permission key is required."
+    );
+  }
+
+  const snapshot =
+    await getRequestPermissionSnapshot(
+      organizationId
     );
 
-  if (!resolution) {
+  if (!snapshot) {
     return false;
   }
 
-  return resolution.allowed;
+  if (snapshot.isPlatformSuperAdmin) {
+    return true;
+  }
+
+  return snapshot.permissionKeys.has(
+    normalizedPermissionKey
+  );
 }
 
 

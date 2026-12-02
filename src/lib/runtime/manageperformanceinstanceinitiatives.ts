@@ -1,5 +1,5 @@
 import {
-  findPerformanceInstancesByOrganization,
+  findPerformanceInstanceById,
 } from "@/lib/repositories/performanceinstancerepository";
 
 import {
@@ -22,6 +22,47 @@ import type {
 ========================================================== */
 
 const MAX_INITIATIVES_PER_KEY_RESULT = 3;
+
+/**
+ * Confirms that a Performance Instance belongs to the supplied
+ * Organization using the repository's organization-scoped ID lookup.
+ *
+ * The error wording is kept compatible with the previous
+ * organization-wide lookup used by this module.
+ */
+async function requirePerformanceInstanceForOrganization(
+  organizationId: string,
+  performanceInstanceId: string
+): Promise<void> {
+  let instance;
+
+  try {
+    instance = await findPerformanceInstanceById(
+      organizationId,
+      performanceInstanceId
+    );
+  } catch (error) {
+    if (
+      error instanceof Error &&
+      error.message.startsWith("Failed to load performance instance:")
+    ) {
+      throw new Error(
+        error.message.replace(
+          "Failed to load performance instance:",
+          "Failed to load performance instances:"
+        )
+      );
+    }
+
+    throw error;
+  }
+
+  if (!instance) {
+    throw new Error(
+      "Performance instance does not belong to the organization."
+    );
+  }
+}
 
 /* ==========================================================
    Create
@@ -54,23 +95,10 @@ export async function createRuntimePerformanceInstanceInitiative(
    * First establish that the Performance Instance
    * belongs to the selected Organization.
    */
-  const instances =
-    await findPerformanceInstancesByOrganization(
-      input.organizationId
-    );
-
-  const instance =
-    instances.find(
-      (item) =>
-        item.id ===
-        input.performanceInstanceId
-    );
-
-  if (!instance) {
-    throw new Error(
-      "Performance instance does not belong to the organization."
-    );
-  }
+  await requirePerformanceInstanceForOrganization(
+    input.organizationId,
+    input.performanceInstanceId
+  );
 
   /*
    * Establish that the selected Key Result
@@ -168,23 +196,10 @@ export async function updateRuntimePerformanceInstanceInitiative(
   /*
    * Verify Performance Instance ownership.
    */
-  const instances =
-    await findPerformanceInstancesByOrganization(
-      input.organizationId
-    );
-
-  const instance =
-    instances.find(
-      (item) =>
-        item.id ===
-        input.performanceInstanceId
-    );
-
-  if (!instance) {
-    throw new Error(
-      "Performance instance does not belong to the organization."
-    );
-  }
+  await requirePerformanceInstanceForOrganization(
+    input.organizationId,
+    input.performanceInstanceId
+  );
 
   /*
    * Verify the Key Result belongs to this
@@ -257,23 +272,10 @@ export async function deleteRuntimePerformanceInstanceInitiative(
   /*
    * Verify Performance Instance ownership.
    */
-  const instances =
-    await findPerformanceInstancesByOrganization(
-      organizationId
-    );
-
-  const instance =
-    instances.find(
-      (item) =>
-        item.id ===
-        performanceInstanceId
-    );
-
-  if (!instance) {
-    throw new Error(
-      "Performance instance does not belong to the organization."
-    );
-  }
+  await requirePerformanceInstanceForOrganization(
+    organizationId,
+    performanceInstanceId
+  );
 
   /*
    * Verify the Key Result belongs to this

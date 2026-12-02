@@ -1,6 +1,6 @@
 
 import {
-  findPerformanceInstancesByOrganization,
+  findPerformanceInstanceById,
 } from "@/lib/repositories/performanceinstancerepository";
 
 import {
@@ -35,6 +35,46 @@ type ScoringMethod =
   | "percent_into_period"
   | "percentage_of_target"
   | "display_only";
+
+/* ==========================================================
+   Organization-Scoped Performance Instance Validation
+========================================================== */
+
+async function requirePerformanceInstanceForOrganization(
+  organizationId: string,
+  performanceInstanceId: string
+): Promise<void> {
+  let instance: Awaited<ReturnType<typeof findPerformanceInstanceById>>;
+
+  try {
+    instance = await findPerformanceInstanceById(
+      organizationId,
+      performanceInstanceId
+    );
+  } catch (error) {
+    /*
+     * Preserve the previous organization-list lookup error
+     * wording while using the narrower ID-scoped repository
+     * query.
+     */
+    if (error instanceof Error) {
+      throw new Error(
+        error.message.replace(
+          "Failed to load performance instance:",
+          "Failed to load performance instances:"
+        )
+      );
+    }
+
+    throw error;
+  }
+
+  if (!instance) {
+    throw new Error(
+      "Performance instance does not belong to the organization."
+    );
+  }
+}
 
 /* ==========================================================
    Create
@@ -74,23 +114,10 @@ export async function createRuntimePerformanceInstanceKeyResult(
     );
   }
 
-  const instances =
-    await findPerformanceInstancesByOrganization(
-      input.organizationId
-    );
-
-  const instance =
-    instances.find(
-      (item) =>
-        item.id ===
-        input.performanceInstanceId
-    );
-
-  if (!instance) {
-    throw new Error(
-      "Performance instance does not belong to the organization."
-    );
-  }
+  await requirePerformanceInstanceForOrganization(
+    input.organizationId,
+    input.performanceInstanceId
+  );
 
   /*
    * Validate that the Objective belongs to
@@ -228,23 +255,10 @@ export interface UpdateRuntimePerformanceInstanceKeyResultInput {
 export async function updateRuntimePerformanceInstanceKeyResult(
   input: UpdateRuntimePerformanceInstanceKeyResultInput
 ): Promise<PerformanceInstanceKeyResult> {
-  const instances =
-    await findPerformanceInstancesByOrganization(
-      input.organizationId
-    );
-
-  const instance =
-    instances.find(
-      (item) =>
-        item.id ===
-        input.performanceInstanceId
-    );
-
-  if (!instance) {
-    throw new Error(
-      "Performance instance does not belong to the organization."
-    );
-  }
+  await requirePerformanceInstanceForOrganization(
+    input.organizationId,
+    input.performanceInstanceId
+  );
 
   /*
    * Retrieve the existing Key Result so its position
@@ -305,23 +319,10 @@ export async function deleteRuntimePerformanceInstanceKeyResult(
 
   keyResultId: string
 ): Promise<void> {
-  const instances =
-    await findPerformanceInstancesByOrganization(
-      organizationId
-    );
-
-  const instance =
-    instances.find(
-      (item) =>
-        item.id ===
-        performanceInstanceId
-    );
-
-  if (!instance) {
-    throw new Error(
-      "Performance instance does not belong to the organization."
-    );
-  }
+  await requirePerformanceInstanceForOrganization(
+    organizationId,
+    performanceInstanceId
+  );
 
   await deletePerformanceInstanceKeyResult(
     performanceInstanceId,

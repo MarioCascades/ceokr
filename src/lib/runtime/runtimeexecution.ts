@@ -225,16 +225,35 @@ async function loadPreviousKeyResultPerformance(
   }
 
 
-  const previousKeyResults =
-    await findPerformanceInstanceKeyResults(
+  /*
+   * These reads are independent because both are scoped to the
+   * same existing previous performance instance. Run them
+   * concurrently while preserving the original error priority:
+   * Key Result retrieval errors are reported before progress
+   * retrieval errors when both operations fail.
+   */
+  const [
+    previousKeyResultsResult,
+    previousProgressResult,
+  ] = await Promise.allSettled([
+    findPerformanceInstanceKeyResults(
       previousPerformanceInstance.id
-    );
-
-
-  const previousProgress =
-    await findKeyResultProgressByPerformanceInstance(
+    ),
+    findKeyResultProgressByPerformanceInstance(
       previousPerformanceInstance.id
-    );
+    ),
+  ]);
+
+  if (previousKeyResultsResult.status === "rejected") {
+    throw previousKeyResultsResult.reason;
+  }
+
+  if (previousProgressResult.status === "rejected") {
+    throw previousProgressResult.reason;
+  }
+
+  const previousKeyResults = previousKeyResultsResult.value;
+  const previousProgress = previousProgressResult.value;
 
 
   const values:
@@ -449,23 +468,43 @@ export async function loadRuntimeExecution(
 
 
     /*
-     * Current member-based Runtime instances.
+     * Current member-based Runtime instances and historical
+     * Assignment-based Runtime instances are independent reads.
+     * Retrieve them concurrently while preserving the original
+     * error precedence: direct member lookup errors are reported
+     * before legacy lookup errors if both operations fail.
+     *
+     * The legacy helper retains its internal dependency: it must
+     * load organization assignments before it can determine which
+     * historical performance instances belong to this member.
      */
+    const [
+      directMemberInstancesResult,
+      legacyMemberInstancesResult,
+    ] = await Promise.allSettled([
+      findPerformanceInstancesByMember(
+        organizationId,
+        subjectId
+      ),
+      loadLegacyMemberInstances(
+        organizationId,
+        subjectId
+      ),
+    ]);
+
+    if (directMemberInstancesResult.status === "rejected") {
+      throw directMemberInstancesResult.reason;
+    }
+
+    if (legacyMemberInstancesResult.status === "rejected") {
+      throw legacyMemberInstancesResult.reason;
+    }
+
     const directMemberInstances =
-      await findPerformanceInstancesByMember(
-        organizationId,
-        subjectId
-      );
+      directMemberInstancesResult.value;
 
-
-    /*
-     * Historical Assignment-based Runtime instances.
-     */
     const legacyMemberInstances =
-      await loadLegacyMemberInstances(
-        organizationId,
-        subjectId
-      );
+      legacyMemberInstancesResult.value;
 
 
     /*
@@ -558,14 +597,11 @@ export async function loadRuntimeExecution(
 
 
     /*
-     * Load all organization Runtime instances for
-     * previous-month/history calculations.
+     * The combined member-based and legacy Assignment-based
+     * instances already contain this member's Runtime history.
+     * Reuse that organization-scoped result instead of loading
+     * every performance instance belonging to the organization.
      */
-    const performanceInstances =
-      await findPerformanceInstancesByOrganization(
-        organizationId
-      );
-
 
     const displayName =
       user.display_name?.trim()
@@ -611,7 +647,7 @@ export async function loadRuntimeExecution(
 
       undefined,
 
-      performanceInstances,
+      combinedInstances,
 
       combinedInstances,
 
@@ -893,23 +929,37 @@ async function buildRuntimeExecution(
 
 
   /* ========================================================
-     Runtime Objectives
+     Runtime Objectives, Key Results, and Progress
   ======================================================== */
 
-  const instanceObjectives =
-    await findPerformanceInstanceObjectives(
+  /*
+   * These three reads are independent:
+   *
+   * - Objectives are scoped by performance instance.
+   * - Key Results are scoped by performance instance.
+   * - Progress is scoped by performance instance.
+   *
+   * Start them together to avoid waiting for each network
+   * round trip before beginning the next one.
+   *
+   * Initiative retrieval remains below because it depends
+   * on the Key Result IDs returned by the second query.
+   */
+  const [
+    instanceObjectives,
+    instanceKeyResults,
+    initialKeyResultProgress,
+  ] = await Promise.all([
+    findPerformanceInstanceObjectives(
       performanceInstance.id
-    );
-
-
-  /* ========================================================
-     Runtime Key Results
-  ======================================================== */
-
-  const instanceKeyResults =
-    await findPerformanceInstanceKeyResults(
+    ),
+    findPerformanceInstanceKeyResults(
       performanceInstance.id
-    );
+    ),
+    findKeyResultProgressByPerformanceInstance(
+      performanceInstance.id
+    ),
+  ]);
 
 
   /* ========================================================
@@ -1060,9 +1110,7 @@ async function buildRuntimeExecution(
   ======================================================== */
 
   let keyResultProgress =
-    await findKeyResultProgressByPerformanceInstance(
-      performanceInstance.id
-    );
+    initialKeyResultProgress;
 
 
   /*

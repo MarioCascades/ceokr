@@ -1,5 +1,5 @@
 import {
-  findPerformanceInstancesByOrganization,
+  findPerformanceInstanceById,
 } from "@/lib/repositories/performanceinstancerepository";
 
 import {
@@ -12,6 +12,42 @@ import {
 import type {
   PerformanceInstanceObjective,
 } from "@/lib/domain/performanceinstanceobjective";
+
+/**
+ * Loads one performance instance using the organization-scoped
+ * repository lookup while preserving this module's existing
+ * database error message.
+ */
+async function findOrganizationPerformanceInstance(
+  organizationId: string,
+  performanceInstanceId: string
+) {
+  try {
+    return await findPerformanceInstanceById(
+      organizationId,
+      performanceInstanceId
+    );
+  } catch (error) {
+    const message =
+      error instanceof Error
+        ? error.message
+        : String(error);
+
+    const previousErrorPrefix =
+      "Failed to load performance instance:";
+
+    if (message.startsWith(previousErrorPrefix)) {
+      throw new Error(
+        message.replace(
+          previousErrorPrefix,
+          "Failed to load performance instances:"
+        )
+      );
+    }
+
+    throw error;
+  }
+}
 
 /* ==========================================================
    Create
@@ -40,16 +76,10 @@ export async function createRuntimePerformanceInstanceObjective(
     );
   }
 
-  const instances =
-    await findPerformanceInstancesByOrganization(
-      input.organizationId
-    );
-
   const instance =
-    instances.find(
-      (item) =>
-        item.id ===
-        input.performanceInstanceId
+    await findOrganizationPerformanceInstance(
+      input.organizationId,
+      input.performanceInstanceId
     );
 
   if (!instance) {
@@ -114,16 +144,10 @@ export async function updateRuntimePerformanceInstanceObjective(
   input:
     UpdateRuntimePerformanceInstanceObjectiveInput
 ): Promise<PerformanceInstanceObjective> {
-  const instances =
-    await findPerformanceInstancesByOrganization(
-      input.organizationId
-    );
-
   const instance =
-    instances.find(
-      (item) =>
-        item.id ===
-        input.performanceInstanceId
+    await findOrganizationPerformanceInstance(
+      input.organizationId,
+      input.performanceInstanceId
     );
 
   if (!instance) {
@@ -161,16 +185,10 @@ export async function deleteRuntimePerformanceInstanceObjective(
 
   objectiveId: string
 ): Promise<void> {
-  const instances =
-    await findPerformanceInstancesByOrganization(
-      organizationId
-    );
-
   const instance =
-    instances.find(
-      (item) =>
-        item.id ===
-        performanceInstanceId
+    await findOrganizationPerformanceInstance(
+      organizationId,
+      performanceInstanceId
     );
 
   if (!instance) {

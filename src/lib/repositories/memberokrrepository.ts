@@ -993,13 +993,6 @@ export async function hideMemberObjective(
   membershipId: string,
   objectiveId: string
 ): Promise<MemberObjective> {
-
-  await requireMembership(
-    organizationId,
-    membershipId
-  );
-
-
   await requireObjectiveOwnership(
     organizationId,
     membershipId,
@@ -1074,13 +1067,6 @@ export async function activateMemberObjective(
   membershipId: string,
   objectiveId: string
 ): Promise<MemberObjective> {
-
-  await requireMembership(
-    organizationId,
-    membershipId
-  );
-
-
   await requireObjectiveOwnership(
     organizationId,
     membershipId,
@@ -1187,13 +1173,6 @@ export async function createMemberKeyResult(
   membershipId: string,
   input: CreateMemberKeyResultInput
 ): Promise<MemberKeyResult> {
-
-  await requireMembership(
-    organizationId,
-    membershipId
-  );
-
-
   await requireObjectiveOwnership(
     organizationId,
     membershipId,
@@ -1322,13 +1301,6 @@ export async function updateMemberKeyResult(
   membershipId: string,
   input: UpdateMemberKeyResultInput
 ): Promise<MemberKeyResult> {
-
-  await requireMembership(
-    organizationId,
-    membershipId
-  );
-
-
   const objectiveId =
     await requireKeyResultOwnership(
       organizationId,
@@ -1482,12 +1454,6 @@ export async function moveMemberKeyResult(
   keyResultId: string,
   destinationObjectiveId: string
 ): Promise<MemberKeyResult> {
-
-  await requireMembership(
-    organizationId,
-    membershipId
-  );
-
   const sourceObjectiveId =
     await requireKeyResultOwnership(
       organizationId,
@@ -1578,13 +1544,6 @@ export async function hideMemberKeyResult(
   membershipId: string,
   keyResultId: string
 ): Promise<MemberKeyResult> {
-
-  await requireMembership(
-    organizationId,
-    membershipId
-  );
-
-
   const objectiveId =
     await requireKeyResultOwnership(
       organizationId,
@@ -1657,13 +1616,6 @@ export async function activateMemberKeyResult(
   membershipId: string,
   keyResultId: string
 ): Promise<MemberKeyResult> {
-
-  await requireMembership(
-    organizationId,
-    membershipId
-  );
-
-
   const objectiveId =
     await requireKeyResultOwnership(
       organizationId,
@@ -1726,13 +1678,6 @@ export async function deleteMemberKeyResult(
   membershipId: string,
   keyResultId: string
 ): Promise<void> {
-
-  await requireMembership(
-    organizationId,
-    membershipId
-  );
-
-
   await requireKeyResultOwnership(
     organizationId,
     membershipId,
@@ -1774,13 +1719,6 @@ export async function createMemberInitiative(
   membershipId: string,
   input: CreateMemberInitiativeInput
 ): Promise<MemberInitiative> {
-
-  await requireMembership(
-    organizationId,
-    membershipId
-  );
-
-
   await requireKeyResultOwnership(
     organizationId,
     membershipId,
@@ -1863,13 +1801,6 @@ export async function updateMemberInitiative(
   membershipId: string,
   input: UpdateMemberInitiativeInput
 ): Promise<MemberInitiative> {
-
-  await requireMembership(
-    organizationId,
-    membershipId
-  );
-
-
   const keyResultId =
     await requireInitiativeOwnership(
       organizationId,
@@ -1962,13 +1893,6 @@ export async function deleteMemberInitiative(
   membershipId: string,
   initiativeId: string
 ): Promise<void> {
-
-  await requireMembership(
-    organizationId,
-    membershipId
-  );
-
-
   await requireInitiativeOwnership(
     organizationId,
     membershipId,

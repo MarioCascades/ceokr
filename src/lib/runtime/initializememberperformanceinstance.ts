@@ -43,20 +43,39 @@ export async function initializeMemberPerformanceInstance(
   performanceInstance: PerformanceInstance,
   objectives: MemberObjective[]
 ) {
-  const existingObjectives =
-    await findPerformanceInstanceObjectives(
+  const [
+    objectivesResult,
+    keyResultsResult,
+    progressResult,
+  ] = await Promise.allSettled([
+    findPerformanceInstanceObjectives(
       performanceInstance.id
-    );
+    ),
+    findPerformanceInstanceKeyResults(
+      performanceInstance.id
+    ),
+    findKeyResultProgressByPerformanceInstance(
+      performanceInstance.id
+    ),
+  ]);
 
-  const existingKeyResults =
-    await findPerformanceInstanceKeyResults(
-      performanceInstance.id
-    );
+  // Preserve the original read/error precedence while allowing
+  // all three independent reads to execute concurrently.
+  if (objectivesResult.status === "rejected") {
+    throw objectivesResult.reason;
+  }
 
-  const existingProgress =
-    await findKeyResultProgressByPerformanceInstance(
-      performanceInstance.id
-    );
+  if (keyResultsResult.status === "rejected") {
+    throw keyResultsResult.reason;
+  }
+
+  if (progressResult.status === "rejected") {
+    throw progressResult.reason;
+  }
+
+  const existingObjectives = objectivesResult.value;
+  const existingKeyResults = keyResultsResult.value;
+  const existingProgress = progressResult.value;
 
   const objectiveBySourceId = new Map(
     existingObjectives.map((objective) => [

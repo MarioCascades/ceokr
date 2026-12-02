@@ -190,7 +190,6 @@ export async function listUserManagementRecords(
   const memberships =
     (membershipData ?? []) as OrganizationMembership[];
 
-
   /* ========================================================
      No Organization Members
   ======================================================== */
@@ -199,9 +198,8 @@ export async function listUserManagementRecords(
     return [];
   }
 
-
   /* ========================================================
-     Load Users
+     Prepare IDs for Independent Lookups
   ======================================================== */
 
   const userIds =
@@ -209,49 +207,6 @@ export async function listUserManagementRecords(
       (membership) =>
         membership.user_id
     );
-
-  const {
-    data: userData,
-    error: userError,
-  } = await supabase
-    .from("users")
-    .select("*")
-    .in(
-      "id",
-      userIds
-    )
-    .order("created_at", {
-      ascending: true,
-    });
-
-  if (userError) {
-    throw new Error(
-      `Failed to load organization users: ${userError.message}`
-    );
-  }
-
-  const users =
-    (userData ?? []) as User[];
-
-
-  /* ========================================================
-     Create User Map
-  ======================================================== */
-
-  const userMap =
-    new Map<string, User>(
-      users.map(
-        (user) => [
-          user.id,
-          user,
-        ]
-      )
-    );
-
-
-  /* ========================================================
-     Load Departments
-  ======================================================== */
 
   const departmentIds =
     Array.from(
@@ -270,49 +225,6 @@ export async function listUserManagementRecords(
       )
     );
 
-  const departmentMap =
-    new Map<string, Department>();
-
-  if (
-    departmentIds.length > 0
-  ) {
-    const {
-      data: departmentData,
-      error: departmentError,
-    } = await supabase
-      .from("departments")
-      .select("*")
-      .in(
-        "id",
-        departmentIds
-      )
-      .eq(
-        "organization_id",
-        organizationId
-      );
-
-    if (departmentError) {
-      throw new Error(
-        `Failed to load departments: ${departmentError.message}`
-      );
-    }
-
-    for (
-      const department of
-        (departmentData ?? []) as Department[]
-    ) {
-      departmentMap.set(
-        department.id,
-        department
-      );
-    }
-  }
-
-
-  /* ========================================================
-     Load Teams
-  ======================================================== */
-
   const teamIds =
     Array.from(
       new Set(
@@ -330,44 +242,139 @@ export async function listUserManagementRecords(
       )
     );
 
-  const teamMap =
-    new Map<string, Team>();
+  /* ========================================================
+     Load Users, Departments, and Teams Concurrently
 
-  if (
+     These lookups all depend on the membership result, but
+     they do not depend on one another. Keep each existing
+     organization filter and skip empty department/team reads.
+  ======================================================== */
+
+  const departmentQuery =
+    departmentIds.length > 0
+      ? supabase
+          .from("departments")
+          .select("*")
+          .in(
+            "id",
+            departmentIds
+          )
+          .eq(
+            "organization_id",
+            organizationId
+          )
+      : null;
+
+  const teamQuery =
     teamIds.length > 0
-  ) {
-    const {
-      data: teamData,
-      error: teamError,
-    } = await supabase
-      .from("teams")
+      ? supabase
+          .from("teams")
+          .select("*")
+          .in(
+            "id",
+            teamIds
+          )
+          .eq(
+            "organization_id",
+            organizationId
+          )
+      : null;
+
+  const [
+    userResult,
+    departmentResult,
+    teamResult,
+  ] = await Promise.all([
+    supabase
+      .from("users")
       .select("*")
       .in(
         "id",
-        teamIds
+        userIds
       )
-      .eq(
-        "organization_id",
-        organizationId
-      );
+      .order("created_at", {
+        ascending: true,
+      }),
+    departmentQuery ?? Promise.resolve({ data: [], error: null }),
+    teamQuery ?? Promise.resolve({ data: [], error: null }),
+  ]);
 
-    if (teamError) {
-      throw new Error(
-        `Failed to load teams: ${teamError.message}`
-      );
-    }
+  /* ========================================================
+     Preserve Existing Error Precedence
 
-    for (
-      const team of
-        (teamData ?? []) as Team[]
-    ) {
-      teamMap.set(
-        team.id,
-        team
-      );
-    }
+     The original implementation checked users first,
+     departments second, and teams third. Keep that behavior
+     even though the reads now execute concurrently.
+  ======================================================== */
+
+  if (userResult.error) {
+    throw new Error(
+      `Failed to load organization users: ${userResult.error.message}`
+    );
   }
 
+  if (departmentResult.error) {
+    throw new Error(
+      `Failed to load departments: ${departmentResult.error.message}`
+    );
+  }
+
+  if (teamResult.error) {
+    throw new Error(
+      `Failed to load teams: ${teamResult.error.message}`
+    );
+  }
+
+  const users =
+    (userResult.data ?? []) as User[];
+
+  /* ========================================================
+     Create User Map
+  ======================================================== */
+
+  const userMap =
+    new Map<string, User>(
+      users.map(
+        (user) => [
+          user.id,
+          user,
+        ]
+      )
+    );
+
+  /* ========================================================
+     Create Department Map
+  ======================================================== */
+
+  const departmentMap =
+    new Map<string, Department>();
+
+  for (
+    const department of
+      (departmentResult.data ?? []) as Department[]
+  ) {
+    departmentMap.set(
+      department.id,
+      department
+    );
+  }
+
+  /* ========================================================
+     Create Team Map
+  ======================================================== */
+
+  const teamMap =
+    new Map<string, Team>();
+
+  for (
+    const team of
+      (teamResult.data ?? []) as Team[]
+  ) {
+    teamMap.set(
+      team.id,
+      team
+    );
+  }
 
   /* ========================================================
      Build User Management Records
@@ -419,7 +426,6 @@ export async function listUserManagementRecords(
 
   return records;
 }
-
 
 /* ==========================================================
    Organization Memberships
