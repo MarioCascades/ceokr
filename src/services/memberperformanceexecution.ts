@@ -108,10 +108,28 @@ async function ensurePublishedPerformanceWorkspace(
     );
   }
 
-  const organization =
-    await getOrganization(
-      normalizedOrganizationId
-    );
+  /*
+   * Organization validation and the current workspace lookup
+   * are independent reads scoped to the same requested
+   * organization. Run them concurrently while preserving the
+   * original error precedence: organization lookup errors and
+   * validation are handled before workspace lookup errors.
+   */
+  const [organizationResult, performanceSheetResult] =
+    await Promise.allSettled([
+      getOrganization(
+        normalizedOrganizationId
+      ),
+      loadLatestPublishedForOrganization(
+        normalizedOrganizationId
+      ),
+    ]);
+
+  if (organizationResult.status === "rejected") {
+    throw organizationResult.reason;
+  }
+
+  const organization = organizationResult.value;
 
   if (
     !organization ||
@@ -122,10 +140,11 @@ async function ensurePublishedPerformanceWorkspace(
     );
   }
 
-  let performanceSheet =
-    await loadLatestPublishedForOrganization(
-      normalizedOrganizationId
-    );
+  if (performanceSheetResult.status === "rejected") {
+    throw performanceSheetResult.reason;
+  }
+
+  let performanceSheet = performanceSheetResult.value;
 
   if (!performanceSheet) {
     const initialDocument = {

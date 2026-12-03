@@ -927,14 +927,45 @@ export async function getOrCreatePerformanceExecutionForMonth(
 
 
   /* ========================================================
-     Load Exact Published Performance Sheet
+     Load Independent Runtime Dependencies
+     --------------------------------------------------------
+     The published Performance Sheet, existing monthly
+     Performance Instance, and (for individual assignments)
+     organization membership are independent reads after the
+     assignment and requested month have been validated.
+
+     Run the reads concurrently, but evaluate their results in
+     the original sequential order so existing validation and
+     error precedence remain unchanged.
   ======================================================== */
 
-  const performanceSheet =
-    await loadPublishedById(
+  const [
+    performanceSheetResult,
+    membershipResult,
+    existingInstanceResult,
+  ] = await Promise.allSettled([
+    loadPublishedById(
       organizationId,
       assignment.performanceSheetId
-    );
+    ),
+    assignment.assignmentType === "individual"
+      ? loadOrganizationMembershipForMember(
+          organizationId,
+          assignment.subjectId
+        )
+      : Promise.resolve(null),
+    findPerformanceInstanceByAssignmentAndMonth(
+      organizationId,
+      assignment.id,
+      normalizedMonth
+    ),
+  ]);
+
+  if (performanceSheetResult.status === "rejected") {
+    throw performanceSheetResult.reason;
+  }
+
+  const performanceSheet = performanceSheetResult.value;
 
   if (!performanceSheet) {
     throw new Error(
@@ -961,11 +992,11 @@ export async function getOrCreatePerformanceExecutionForMonth(
     > | null = null;
 
   if (assignment.assignmentType === "individual") {
-    const membership =
-      await loadOrganizationMembershipForMember(
-        organizationId,
-        assignment.subjectId
-      );
+    if (membershipResult.status === "rejected") {
+      throw membershipResult.reason;
+    }
+
+    const membership = membershipResult.value;
 
     if (!membership) {
       throw new Error(
@@ -979,6 +1010,14 @@ export async function getOrCreatePerformanceExecutionForMonth(
         membership.id
       );
   }
+
+  // The existing-instance lookup originally followed Member OKR
+  // loading. Evaluate its error only now to preserve that precedence.
+  if (existingInstanceResult.status === "rejected") {
+    throw existingInstanceResult.reason;
+  }
+
+  const existingInstance = existingInstanceResult.value;
 
   /* ========================================================
      Build Runtime Source Document
@@ -1057,17 +1096,6 @@ export async function getOrCreatePerformanceExecutionForMonth(
           ),
         };
 
-
-  /* ========================================================
-     Find Existing Instance
-  ======================================================== */
-
-  const existingInstance =
-    await findPerformanceInstanceByAssignmentAndMonth(
-      organizationId,
-      assignment.id,
-      normalizedMonth
-    );
 
   if (existingInstance) {
 

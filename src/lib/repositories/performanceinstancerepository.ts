@@ -429,6 +429,62 @@ export async function findPerformanceInstancesByAssignment(
 
 
 /* ==========================================================
+   Find By Assignments
+   ----------------------------------------------------------
+   Used to load Runtime history for a known set of assignments
+   without retrieving unrelated organization performance data.
+========================================================== */
+
+export async function findPerformanceInstancesByAssignments(
+  organizationId: string,
+  assignmentIds: string[]
+): Promise<PerformanceInstance[]> {
+
+  const uniqueAssignmentIds =
+    Array.from(new Set(assignmentIds));
+
+
+  if (uniqueAssignmentIds.length === 0) {
+    return [];
+  }
+
+
+  const { data, error } =
+    await supabase
+      .from("performance_instances")
+      .select("*")
+      .eq(
+        "organization_id",
+        organizationId
+      )
+      .in(
+        "assignment_id",
+        uniqueAssignmentIds
+      )
+      .order(
+        "performance_month",
+        {
+          ascending: false,
+        }
+      );
+
+
+  if (error) {
+    throw new Error(
+      `Failed to load performance instance history: ${error.message}`
+    );
+  }
+
+
+  return (
+    data as PerformanceInstanceRecord[]
+  ).map(
+    mapRecordToPerformanceInstance
+  );
+}
+
+
+/* ==========================================================
    Find By Member And Month
 ========================================================== */
 

@@ -432,51 +432,35 @@ async function loadOperationalTableResult(
 
 
 
-    const months = await listCustomTableMonths(
+    // Read-only users must first confirm that the requested month
+    // already exists. Editors can skip this preliminary list query:
+    // loadCustomTableWorkspace() checks for the month and creates it
+    // when permitted, while retaining the service's own permission,
+    // ownership, and enabled-table validations.
+    if (!canEditRows) {
+      const months = await listCustomTableMonths(
+        organizationId,
+        table.id
+      );
 
-      organizationId,
+      const monthExists = months.some(
+        (month) => month.performanceMonth === performanceMonthDate
+      );
 
-      table.id
-
-    );
-
-
-
-    const monthExists = months.some(
-
-      (month) => month.performanceMonth === performanceMonthDate
-
-    );
-
-
-
-    if (!monthExists && !canEditRows) {
-
-      return {
-
-        tableId: table.id,
-
-        tableKey: table.tableKey,
-
-        tableName: table.name,
-
-        persistenceMode: "monthly",
-
-        columns: [],
-
-        monthlyWorkspace: null,
-
-        persistentRows: [],
-
-        error:
-
-          "There is no workspace for this month yet. You need row-edit permission to create one.",
-
-      };
-
+      if (!monthExists) {
+        return {
+          tableId: table.id,
+          tableKey: table.tableKey,
+          tableName: table.name,
+          persistenceMode: "monthly",
+          columns: [],
+          monthlyWorkspace: null,
+          persistentRows: [],
+          error:
+            "There is no workspace for this month yet. You need row-edit permission to create one.",
+        };
+      }
     }
-
-
 
     const monthlyWorkspace = await loadCustomTableWorkspace(
 
@@ -638,27 +622,42 @@ export default async function RuntimePage({
 
 
 
-  let canReturnToOrgAdmin = false;
-  let isPlatformSuperAdmin = false;
-
-  try {
-    canReturnToOrgAdmin = await hasPermission(
-      organization.id,
-      "users.create"
-    );
-  } catch (error) {
-    console.error(
-      "Unable to determine Organization Admin navigation permission:",
-      error
-    );
-  }
-
-  try {
-    await requirePlatformSuperAdmin();
-    isPlatformSuperAdmin = true;
-  } catch {
-    isPlatformSuperAdmin = false;
-  }
+  /*
+   * These organization-level reads are independent after the
+   * organization has been validated. Run them together so the
+   * permission checks do not add sequential wait time before
+   * member loading. Each permission check retains its original
+   * failure behavior.
+   */
+  const [
+    canReturnToOrgAdmin,
+    isPlatformSuperAdmin,
+    members,
+  ] = await Promise.all([
+    (async () => {
+      try {
+        return await hasPermission(
+          organization.id,
+          "users.create"
+        );
+      } catch (error) {
+        console.error(
+          "Unable to determine Organization Admin navigation permission:",
+          error
+        );
+        return false;
+      }
+    })(),
+    (async () => {
+      try {
+        await requirePlatformSuperAdmin();
+        return true;
+      } catch {
+        return false;
+      }
+    })(),
+    listUserManagementRecords(organization.id),
+  ]);
 
 
 
@@ -727,10 +726,6 @@ export default async function RuntimePage({
      Organization Members and Dashboard
 
   ======================================================== */
-
-
-
-  const members = await listUserManagementRecords(organization.id);
 
 
 
@@ -2415,11 +2410,6 @@ export default async function RuntimePage({
 
 
 
-  // Operational workspaces return above and do not require Dashboard data.
-  // Load it only for the organization Dashboard and individual Member Performance.
-  const dashboard = await loadDashboard(organization.id);
-
-
   /* ========================================================
 
      Organization Dashboard
@@ -2429,6 +2419,10 @@ export default async function RuntimePage({
 
 
   if (!params.subjectId) {
+
+    // Dashboard data is only required by the organization Dashboard.
+    // Individual Member Runtime does not render RuntimeOverview.
+    const dashboard = await loadDashboard(organization.id);
 
     return (
 
@@ -2755,8 +2749,6 @@ export default async function RuntimePage({
         subject={runtimeExecution.subject}
 
         members={performanceMembers}
-
-        dashboard={dashboard}
 
         previousKeyResultValues={
 

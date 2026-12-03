@@ -3,6 +3,7 @@ import { loadPublishedById } from "@/lib/repositories/performancesheetrepository
 
 import {
   findPerformanceInstancesByOrganization,
+  findPerformanceInstancesByAssignments,
   findPerformanceInstancesByMember,
 } from "@/lib/repositories/performanceinstancerepository";
 
@@ -378,21 +379,9 @@ async function loadLegacyMemberInstances(
   }
 
 
-  const allInstances =
-    await findPerformanceInstancesByOrganization(
-      organizationId
-    );
-
-
-  return allInstances.filter(
-    (instance) =>
-      Boolean(
-        instance.assignmentId
-      )
-      &&
-      memberAssignmentIds.has(
-        instance.assignmentId as string
-      )
+  return findPerformanceInstancesByAssignments(
+    organizationId,
+    Array.from(memberAssignmentIds)
   );
 }
 
@@ -689,32 +678,25 @@ export async function loadRuntimeExecution(
   }
 
 
-  const performanceInstances =
-    await findPerformanceInstancesByOrganization(
-      organizationId
-    );
-
-
   const organizationAssignmentIds =
-    new Set(
-      organizationAssignments.map(
-        (assignment) =>
-          assignment.id
-      )
+    organizationAssignments.map(
+      (assignment) =>
+        assignment.id
     );
 
 
   const organizationInstances =
-    performanceInstances.filter(
-      (instance) =>
-        Boolean(
-          instance.assignmentId
-        )
-        &&
-        organizationAssignmentIds.has(
-          instance.assignmentId as string
-        )
+    await findPerformanceInstancesByAssignments(
+      organizationId,
+      organizationAssignmentIds
     );
+
+  // Keep a separate history array for previous-month lookup. It
+  // begins with the same assignment-scoped records and is extended
+  // only when a selected legacy instance also has a member ID.
+  const performanceInstances = [
+    ...organizationInstances,
+  ];
 
 
   let performanceInstance =
@@ -765,6 +747,28 @@ export async function loadRuntimeExecution(
     !performanceInstance
   ) {
     return null;
+  }
+
+
+  if (performanceInstance.memberId) {
+    const memberHistory =
+      await findPerformanceInstancesByMember(
+        organizationId,
+        performanceInstance.memberId
+      );
+
+    const existingHistoryIds = new Set(
+      performanceInstances.map(
+        (instance) => instance.id
+      )
+    );
+
+    for (const instance of memberHistory) {
+      if (!existingHistoryIds.has(instance.id)) {
+        performanceInstances.push(instance);
+        existingHistoryIds.add(instance.id);
+      }
+    }
   }
 
 

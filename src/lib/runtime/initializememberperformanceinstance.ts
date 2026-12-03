@@ -15,7 +15,7 @@ import {
 
 import {
   createPerformanceInstanceInitiative,
-  findPerformanceInstanceInitiativesByKeyResult,
+  findPerformanceInstanceInitiativesByKeyResults,
 } from "@/lib/repositories/performanceinstanceinitiativerepository";
 
 import {
@@ -76,6 +76,59 @@ export async function initializeMemberPerformanceInstance(
   const existingObjectives = objectivesResult.value;
   const existingKeyResults = keyResultsResult.value;
   const existingProgress = progressResult.value;
+
+  /* ========================================================
+     Load Existing Initiatives in One Request
+
+     Only existing Runtime Key Results that correspond to
+     visible Member Key Results need initiative reconciliation.
+     Newly-created Runtime Key Results cannot have existing
+     initiative rows from this initialization pass.
+  ======================================================== */
+
+  const activeSourceKeyResultIds = new Set(
+    objectives
+      .filter((objective) => !objective.isHidden)
+      .flatMap((objective) =>
+        objective.keyResults
+          .filter((keyResult) => !keyResult.isHidden)
+          .map((keyResult) => keyResult.id)
+      )
+  );
+
+  const existingRuntimeKeyResultIds = existingKeyResults
+    .filter(
+      (keyResult) =>
+        typeof keyResult.sourceKeyResultId === "string" &&
+        activeSourceKeyResultIds.has(keyResult.sourceKeyResultId)
+    )
+    .map((keyResult) => keyResult.id);
+
+  const existingInitiatives =
+    await findPerformanceInstanceInitiativesByKeyResults(
+      existingRuntimeKeyResultIds
+    );
+
+  const existingInitiativeIdsByKeyResultId =
+    new Map<string, Set<string>>();
+
+  for (const initiative of existingInitiatives) {
+    if (!initiative.sourceInitiativeId) {
+      continue;
+    }
+
+    const sourceInitiativeIds =
+      existingInitiativeIdsByKeyResultId.get(
+        initiative.performanceInstanceKeyResultId
+      ) ?? new Set<string>();
+
+    sourceInitiativeIds.add(initiative.sourceInitiativeId);
+
+    existingInitiativeIdsByKeyResultId.set(
+      initiative.performanceInstanceKeyResultId,
+      sourceInitiativeIds
+    );
+  }
 
   const objectiveBySourceId = new Map(
     existingObjectives.map((objective) => [
@@ -245,18 +298,10 @@ export async function initializeMemberPerformanceInstance(
       const initiatives =
         keyResult.initiatives ?? [];
 
-      const existingInitiatives =
-        await findPerformanceInstanceInitiativesByKeyResult(
-          instanceKeyResult.id
-        );
-
       const existingInitiativeIds =
-        new Set(
-          existingInitiatives.map(
-            (initiative) =>
-              initiative.sourceInitiativeId
-          )
-        );
+        existingInitiativeIdsByKeyResultId.get(
+          instanceKeyResult.id
+        ) ?? new Set<string>();
 
       for (
         let initiativePosition = 0;

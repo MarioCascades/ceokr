@@ -14,7 +14,7 @@ import {
 
 import {
   createPerformanceInstanceInitiative,
-  findPerformanceInstanceInitiativesByKeyResult,
+  findPerformanceInstanceInitiativesByKeyResults,
 } from "@/lib/repositories/performanceinstanceinitiativerepository";
 
 import {
@@ -56,20 +56,97 @@ export async function initializePerformanceInstance(
    *
    * Initialization must be safe to run more than once.
    */
-  const existingObjectives =
-    await findPerformanceInstanceObjectives(
+  const [
+    existingObjectivesResult,
+    existingKeyResultsResult,
+    existingProgressResult,
+  ] = await Promise.allSettled([
+    findPerformanceInstanceObjectives(
       performanceInstance.id
+    ),
+    findPerformanceInstanceKeyResults(
+      performanceInstance.id
+    ),
+    findKeyResultProgressByPerformanceInstance(
+      performanceInstance.id
+    ),
+  ]);
+
+  // Preserve the original read/error precedence while allowing
+  // all three independent reads to execute concurrently.
+  if (existingObjectivesResult.status === "rejected") {
+    throw existingObjectivesResult.reason;
+  }
+
+  if (existingKeyResultsResult.status === "rejected") {
+    throw existingKeyResultsResult.reason;
+  }
+
+  if (existingProgressResult.status === "rejected") {
+    throw existingProgressResult.reason;
+  }
+
+  const existingObjectives = existingObjectivesResult.value;
+  const existingKeyResults = existingKeyResultsResult.value;
+  const existingProgress = existingProgressResult.value;
+
+  /*
+   * Existing Initiative snapshots belong to already-existing
+   * Runtime Key Result snapshots. Load them in one repository
+   * request before reconciliation, rather than issuing one
+   * query for every Key Result inside the nested loops.
+   *
+   * Newly-created Runtime Key Results cannot have existing
+   * Initiative snapshots from this initialization pass.
+   */
+  const sourceKeyResultIdsInDocument =
+    new Set(
+      document.objectives.flatMap(
+        (objective) =>
+          objective.keyResults.map(
+            (keyResult) => keyResult.id
+          )
+      )
     );
 
-  const existingKeyResults =
-    await findPerformanceInstanceKeyResults(
-      performanceInstance.id
+  const existingRuntimeKeyResultIds =
+    existingKeyResults
+      .filter(
+        (keyResult) =>
+          Boolean(keyResult.sourceKeyResultId) &&
+          sourceKeyResultIdsInDocument.has(
+            keyResult.sourceKeyResultId as string
+          )
+      )
+      .map(
+        (keyResult) => keyResult.id
+      );
+
+  const existingInitiatives =
+    await findPerformanceInstanceInitiativesByKeyResults(
+      existingRuntimeKeyResultIds
     );
 
-  const existingProgress =
-    await findKeyResultProgressByPerformanceInstance(
-      performanceInstance.id
+  const existingInitiativeIdsByKeyResultId =
+    new Map<string, Set<string>>();
+
+  for (const initiative of existingInitiatives) {
+    if (!initiative.sourceInitiativeId) {
+      continue;
+    }
+
+    const sourceInitiativeIds =
+      existingInitiativeIdsByKeyResultId.get(
+        initiative.performanceInstanceKeyResultId
+      ) ?? new Set<string>();
+
+    sourceInitiativeIds.add(initiative.sourceInitiativeId);
+
+    existingInitiativeIdsByKeyResultId.set(
+      initiative.performanceInstanceKeyResultId,
+      sourceInitiativeIds
     );
+  }
 
   const objectiveBySourceId =
     new Map(
@@ -224,20 +301,13 @@ export async function initializePerformanceInstance(
         [];
 
       /*
-       * Load existing Initiative snapshots.
+       * Reuse the Initiative snapshots loaded in one request
+       * before the reconciliation loops.
        */
-      const existingInitiatives =
-        await findPerformanceInstanceInitiativesByKeyResult(
-          instanceKeyResult.id
-        );
-
       const existingInitiativeIds =
-        new Set(
-          existingInitiatives.map(
-            (initiative) =>
-              initiative.sourceInitiativeId
-          )
-        );
+        existingInitiativeIdsByKeyResultId.get(
+          instanceKeyResult.id
+        ) ?? new Set<string>();
 
       /*
        * Create only missing Initiative snapshots.
