@@ -2118,7 +2118,8 @@ export default async function RuntimePage({
 
 
 
-        {organization.id !== "e571cd65-b7f8-4669-bb41-370806097792" && (
+        {organization.id !== "e571cd65-b7f8-4669-bb41-370806097792" &&
+          !selectedTables.some((table) => isAgendaTable(table.tableKey)) && (
 
           <section className="space-y-2">
 

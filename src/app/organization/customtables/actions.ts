@@ -5,6 +5,7 @@ import {
   createCustomTable,
   editCustomTable,
   provisionIndieOrthoAgenda,
+  provisionRetainAgenda,
 } from "@/services/customtableservice";
 import type {
   CreateCustomTableDefinitionInput,
@@ -32,6 +33,16 @@ export type UpdateCustomTableAvailabilityActionResult =
     };
 
 export type ProvisionIndieOrthoAgendaActionResult =
+  | {
+      success: true;
+      table: CustomTableDefinition;
+    }
+  | {
+      success: false;
+      error: string;
+    };
+
+export type ProvisionRetainAgendaActionResult =
   | {
       success: true;
       table: CustomTableDefinition;
@@ -294,3 +305,44 @@ export async function provisionIndieOrthoAgendaAction(): Promise<ProvisionIndieO
     };
   }
 }
+
+/**
+ * Provisions the specifically approved RETAIN Agenda.
+ *
+ * The target organization is intentionally not accepted as an argument.
+ * The service fixes the RETAIN organization and enforces
+ * CascadEffects Platform Super Admin authorization.
+ */
+export async function provisionRetainAgendaAction(): Promise<ProvisionRetainAgendaActionResult> {
+  try {
+    const table = await provisionRetainAgenda();
+    const organizationId = table.organizationId;
+
+    revalidatePath(
+      `/organization/customtables?organizationId=${encodeURIComponent(
+        organizationId
+      )}`
+    );
+    revalidatePath(
+      `/organization/customtables/${table.id}?organizationId=${encodeURIComponent(
+        organizationId
+      )}`
+    );
+    revalidatePath("/organization/customtables");
+    revalidatePath("/runtime");
+
+    return {
+      success: true,
+      table,
+    };
+  } catch (error) {
+    return {
+      success: false,
+      error:
+        error instanceof Error
+          ? error.message
+          : "Unable to provision the RETAIN Agenda. Please try again.",
+    };
+  }
+}
+

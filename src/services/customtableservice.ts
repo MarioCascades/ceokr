@@ -489,6 +489,67 @@ export async function provisionIndieOrthoAgenda(): Promise<CustomTableDefinition
   }
 }
 
+
+/**
+ * Provision the approved RETAIN Agenda feature.
+ *
+ * This is deliberately tenant-specific: it provisions an Agenda
+ * only for RETAIN and does not modify any other organization's
+ * existing Agenda or operational data.
+ *
+ * The stable organization/table-key pair makes repeated
+ * provisioning calls safe.
+ */
+export async function provisionRetainAgenda(): Promise<CustomTableDefinition> {
+  const organizationId = "9e8ff22d-8d6e-4c2d-9b88-b4bd56fe29ac";
+
+  await requireCustomTableProvisioning(organizationId);
+
+  const existing = await findCustomTableDefinitionByKey(
+    organizationId,
+    "agenda"
+  );
+
+  if (existing) {
+    if (existing.persistenceMode !== "current_state") {
+      throw new Error(
+        "The existing RETAIN Agenda is not configured for current-state persistence."
+      );
+    }
+
+    return existing;
+  }
+
+  try {
+    return await createCustomTableDefinition({
+      organizationId,
+      tableKey: "agenda",
+      name: "Agenda",
+      description:
+        "RETAIN shared operational agenda. Includes Wins, Announcements, Events, Rocks, Where I Need Help, and Items Carried Over From Last Week.",
+      runtimeTabKey: "agenda",
+      isEnabled: true,
+    });
+  } catch (error) {
+    // If two authorized provisioning attempts overlap, return
+    // the definition created by the winning request.
+    const createdByConcurrentRequest =
+      await findCustomTableDefinitionByKey(organizationId, "agenda");
+
+    if (createdByConcurrentRequest) {
+      if (createdByConcurrentRequest.persistenceMode !== "current_state") {
+        throw new Error(
+          "The existing RETAIN Agenda is not configured for current-state persistence."
+        );
+      }
+
+      return createdByConcurrentRequest;
+    }
+
+    throw error;
+  }
+}
+
 export async function editCustomTable(
   organizationId: string,
   tableDefinitionId: string,

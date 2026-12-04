@@ -28,12 +28,19 @@ import type {
 } from "@/lib/types/organization";
 
 import AdminPageHeader from "@/components/admin/shared/adminpageheader";
+import { provisionRetainAgendaAction } from "@/app/organization/customtables/actions";
 
 /* ==========================================================
    Organization Administration
 ========================================================== */
 
-export default function OrganizationPage() {
+const RETAIN_ORGANIZATION_ID = "9e8ff22d-8d6e-4c2d-9b88-b4bd56fe29ac";
+
+export default function OrganizationPage({
+  canProvisionCustomTables = false,
+}: {
+  canProvisionCustomTables?: boolean;
+}) {
   const router = useRouter();
   const searchParams = useSearchParams();
 
@@ -97,6 +104,17 @@ export default function OrganizationPage() {
     useState("");
 
   const [isDeleting, setIsDeleting] = useState(false);
+
+  /* ========================================================
+     RETAIN Agenda Provisioning State
+  ======================================================== */
+
+  const [isProvisioningRetainAgenda, setIsProvisioningRetainAgenda] =
+    useState(false);
+  const [retainAgendaMessage, setRetainAgendaMessage] =
+    useState<string | null>(null);
+  const [retainAgendaError, setRetainAgendaError] =
+    useState<string | null>(null);
 
   /* ========================================================
      Load Organization
@@ -488,6 +506,41 @@ export default function OrganizationPage() {
     }
   }
 
+  async function handleProvisionRetainAgenda() {
+    if (
+      !canProvisionCustomTables ||
+      organization?.id !== RETAIN_ORGANIZATION_ID ||
+      isProvisioningRetainAgenda
+    ) {
+      return;
+    }
+
+    setIsProvisioningRetainAgenda(true);
+    setRetainAgendaMessage(null);
+    setRetainAgendaError(null);
+
+    try {
+      const result = await provisionRetainAgendaAction();
+
+      if (!result.success) {
+        setRetainAgendaError(result.error);
+        return;
+      }
+
+      setRetainAgendaMessage(
+        `${result.table.name} is provisioned and enabled for RETAIN. It is available in RETAIN Runtime.`
+      );
+    } catch (error) {
+      setRetainAgendaError(
+        error instanceof Error
+          ? error.message
+          : "Unable to provision the RETAIN Agenda."
+      );
+    } finally {
+      setIsProvisioningRetainAgenda(false);
+    }
+  }
+
   /* ========================================================
      Loading State
   ======================================================== */
@@ -755,6 +808,46 @@ export default function OrganizationPage() {
             </div>
           </section>
         )}
+
+        {/* ================= RETAIN Agenda Provisioning ================= */}
+
+        {canProvisionCustomTables &&
+          organization?.id === RETAIN_ORGANIZATION_ID && (
+            <section className="rounded-xl border bg-white p-6 shadow-sm">
+              <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                <div className="space-y-1">
+                  <h2 className="text-xl font-semibold">
+                    Custom Table Provisioning
+                  </h2>
+                  <p className="text-sm text-muted-foreground">
+                    Provision the approved RETAIN shared Agenda for its Runtime workspace.
+                    This operation is safe to repeat and will reuse the existing Agenda if
+                    it has already been provisioned.
+                  </p>
+                  {retainAgendaMessage && (
+                    <p className="text-sm font-medium text-green-700">
+                      {retainAgendaMessage}
+                    </p>
+                  )}
+                  {retainAgendaError && (
+                    <p className="text-sm text-red-700">
+                      {retainAgendaError}
+                    </p>
+                  )}
+                </div>
+
+                <Button
+                  type="button"
+                  onClick={handleProvisionRetainAgenda}
+                  disabled={isProvisioningRetainAgenda}
+                >
+                  {isProvisioningRetainAgenda
+                    ? "Provisioning..."
+                    : "Provision RETAIN Agenda"}
+                </Button>
+              </div>
+            </section>
+          )}
 
         {/* ================= Error ================= */}
 
