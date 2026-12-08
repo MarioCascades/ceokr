@@ -16,10 +16,24 @@ interface RuntimeOperationalTableTab {
   name: string;
 }
 
+interface RuntimeSharedIdentityTab {
+  identityKey: "sales" | "client_success" | "patient_success" | "social_media";
+  displayName: string;
+}
+
+const DEFAULT_SHARED_IDENTITIES: RuntimeSharedIdentityTab[] = [
+  { identityKey: "sales", displayName: "Sales" },
+  { identityKey: "client_success", displayName: "Client Success" },
+  { identityKey: "patient_success", displayName: "Patient Success" },
+  { identityKey: "social_media", displayName: "Social Media" },
+];
+
 interface RuntimeNavigationProps {
   organizationId: string;
   members: UserManagementRecord[];
   selectedSubjectId?: string;
+  selectedSharedIdentityKey?: RuntimeSharedIdentityTab["identityKey"];
+  sharedIdentities?: RuntimeSharedIdentityTab[];
   performanceMonth: string;
   performanceMonths: string[];
   tabOrder?: string[];
@@ -200,7 +214,8 @@ function buildRuntimeHref(
   organizationId: string,
   subjectId: string | undefined,
   performanceMonth: string,
-  runtimeTab?: string
+  runtimeTab?: string,
+  sharedIdentityKey?: string
 ): string {
   const params =
     new URLSearchParams();
@@ -229,6 +244,10 @@ function buildRuntimeHref(
     );
   }
 
+  if (sharedIdentityKey) {
+    params.set("sharedIdentityKey", sharedIdentityKey);
+  }
+
   return `/runtime?${params.toString()}`;
 }
 
@@ -240,6 +259,8 @@ export default function RuntimeNavigation({
   organizationId,
   members,
   selectedSubjectId,
+  selectedSharedIdentityKey,
+  sharedIdentities = DEFAULT_SHARED_IDENTITIES,
   performanceMonth,
   performanceMonths,
   tabOrder,
@@ -473,6 +494,10 @@ export default function RuntimeNavigation({
         `member:${member.user.id}`
     ),
 
+    ...sharedIdentities.map(
+      (identity) => `identity:${identity.identityKey}`
+    ),
+
     ...operationalTabKeys,
   ];
 
@@ -560,7 +585,8 @@ export default function RuntimeNavigation({
           ? undefined
           : selectedSubjectId,
         nextPerformanceMonth,
-        selectedRuntimeTab
+        selectedRuntimeTab,
+        selectedSharedIdentityKey
       );
   }
 
@@ -606,7 +632,8 @@ export default function RuntimeNavigation({
           ? undefined
           : selectedSubjectId,
         nextPerformanceMonth,
-        selectedRuntimeTab
+        selectedRuntimeTab,
+        selectedSharedIdentityKey
       );
   }
 
@@ -803,6 +830,42 @@ export default function RuntimeNavigation({
                       member
                     )
                   }
+                </a>
+              );
+            }
+
+            if (tabKey.startsWith("identity:")) {
+              const identityKey = tabKey.slice("identity:".length) as RuntimeSharedIdentityTab["identityKey"];
+              const identity = sharedIdentities.find(
+                (item) => item.identityKey === identityKey
+              );
+
+              if (!identity) return null;
+
+              const href = buildRuntimeHref(
+                organizationId,
+                undefined,
+                performanceMonth,
+                undefined,
+                identity.identityKey
+              );
+
+              const isSelected = selectedSharedIdentityKey === identity.identityKey;
+
+              return (
+                <a
+                  key={tabKey}
+                  href={href}
+                  aria-current={isSelected ? "page" : undefined}
+                  className={`
+                    shrink-0 rounded-lg px-3 py-1.5 text-xs font-semibold
+                    transition-all duration-200
+                    ${isSelected
+                      ? "bg-primary text-primary-foreground shadow-sm"
+                      : "text-foreground hover:bg-accent hover:text-accent-foreground"}
+                  `}
+                >
+                  {identity.displayName}
                 </a>
               );
             }

@@ -42,6 +42,15 @@ export interface PerformanceInstance {
   memberId?: string;
 
   /**
+   * Shared non-login performance identity.
+   *
+   * This is mutually exclusive with assignmentId and memberId
+   * for shared identity executions. Existing member and legacy
+   * assignment executions leave this field undefined.
+   */
+  performanceIdentityId?: string;
+
+  /**
    * Calendar month represented by this
    * Performance Instance.
    *

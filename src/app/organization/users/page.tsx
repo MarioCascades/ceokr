@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import AdminPageHeader from "@/components/admin/shared/adminpageheader";
 
 import UsersList from "@/components/admin/users/userslist";
+import RetainSharedIdentitySection from "@/components/admin/users/retainsharedidentitysection";
 
 import InviteUserDialog from "@/components/admin/users/inviteuserdialog";
 
@@ -929,6 +930,11 @@ export default function UsersPage() {
 
           </section>
 
+        )}
+
+        {/* RETAIN Shared Performance Identities */}
+        {!isLoading && organization && (
+          <RetainSharedIdentitySection organizationId={organization.id} />
         )}
 
       </div>
