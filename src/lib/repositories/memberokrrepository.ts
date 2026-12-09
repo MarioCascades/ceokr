@@ -816,6 +816,9 @@ export async function createMemberObjective(
       )
       .insert({
 
+        organization_id:
+          organizationId,
+
         organization_membership_id:
           input.organizationMembershipId,
 
