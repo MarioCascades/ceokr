@@ -550,6 +550,68 @@ export async function provisionRetainAgenda(): Promise<CustomTableDefinition> {
   }
 }
 
+
+/**
+ * Provision the approved Autograph Orthodontics Agenda feature.
+ *
+ * This is deliberately tenant-specific: it provisions an Agenda
+ * only for Autograph Orthodontics and does not modify any other
+ * organization's existing Agenda or operational data.
+ *
+ * The stable organization/table-key pair makes repeated
+ * provisioning calls safe.
+ */
+export async function provisionAutographOrthoAgenda(): Promise<CustomTableDefinition> {
+  const organizationId = "717ac467-67e6-40e6-b6e8-16da9c3270c6";
+
+  await requireCustomTableProvisioning(organizationId);
+
+  const existing = await findCustomTableDefinitionByKey(
+    organizationId,
+    "agenda"
+  );
+
+  if (existing) {
+    if (existing.persistenceMode !== "current_state") {
+      throw new Error(
+        "The existing Autograph Orthodontics Agenda is not configured for current-state persistence."
+      );
+    }
+
+    return existing;
+  }
+
+  try {
+    return await createCustomTableDefinition({
+      organizationId,
+      tableKey: "agenda",
+      name: "Agenda",
+      description:
+        "Autograph Orthodontics shared operational agenda. Includes Wins, Announcements, Rocks, Where I Need Help, and Items Carried Over From Last Week.",
+      runtimeTabKey: "agenda",
+      isEnabled: true,
+    });
+  } catch (error) {
+    // If two authorized provisioning attempts overlap, return the
+    // definition created by the winning request rather than creating
+    // a duplicate or failing an otherwise successful approval.
+    const createdByConcurrentRequest =
+      await findCustomTableDefinitionByKey(organizationId, "agenda");
+
+    if (createdByConcurrentRequest) {
+      if (createdByConcurrentRequest.persistenceMode !== "current_state") {
+        throw new Error(
+          "The existing Autograph Orthodontics Agenda is not configured for current-state persistence."
+        );
+      }
+
+      return createdByConcurrentRequest;
+    }
+
+    throw error;
+  }
+}
+
 export async function editCustomTable(
   organizationId: string,
   tableDefinitionId: string,

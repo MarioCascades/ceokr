@@ -245,6 +245,11 @@ function isIndieOrthoOrganization(organizationId: string): boolean {
 
 
 
+
+function isAutographOrthoOrganization(organizationId: string): boolean {
+  return organizationId === "717ac467-67e6-40e6-b6e8-16da9c3270c6";
+}
+
 function formatPracticeMetricValue(
 
   value: unknown,
@@ -2395,7 +2400,10 @@ export default async function RuntimePage({
 
                       canEditRows={canEditCustomTableRows}
 
-                      includeEvents={!isIndieOrthoOrganization(organization.id)}
+                      includeEvents={
+                        !isIndieOrthoOrganization(organization.id) &&
+                        !isAutographOrthoOrganization(organization.id)
+                      }
 
                     />
 
