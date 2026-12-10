@@ -12,10 +12,10 @@
  * execution path.
  *
  * History protection:
- * - The current month may be created or synchronized.
- * - Historical months are read-only snapshots.
- * - A missing historical month is never backfilled from
- *   today's persistent identity OKRs.
+ * - Existing current-month instances may be synchronized.
+ * - Existing historical instances are returned unchanged.
+ * - A missing month may be initialized once from the identity's
+ *   current persistent OKRs, then edited as its own snapshot.
  * ==========================================================
  */
 
@@ -182,16 +182,14 @@ export async function loadRetainSharedRuntimeExecution(
   const access = await loadRetainSharedPerformanceIdentity(identityKey);
   const organizationId = access.identity.organization_id;
   const selectedMonth = normalizePerformanceMonth(performanceMonth);
-  const currentMonth = getCurrentPerformanceMonth();
 
-  if (selectedMonth === currentMonth) {
-    // This service authorizes again before creating/synchronizing
-    // the current month's instance. Historical months never call it.
-    await getOrCreateRetainSharedPerformanceExecutionForMonth(
-      identityKey,
-      selectedMonth
-    );
-  }
+  // The dedicated RETAIN service revalidates authorization and identity
+  // ownership. Existing historical instances are returned unchanged;
+  // only a missing month is initialized from the current identity OKRs.
+  await getOrCreateRetainSharedPerformanceExecutionForMonth(
+    identityKey,
+    selectedMonth
+  );
 
   const history = await findRetainSharedPerformanceInstancesByIdentity(
     organizationId,
@@ -202,7 +200,8 @@ export async function loadRetainSharedRuntimeExecution(
     (instance) => instance.performanceMonth === selectedMonth
   );
 
-  // Do not create a missing historical month from today's OKRs.
+  // The selected month is created through the dedicated RETAIN
+  // execution service above when it does not already exist.
   if (!performanceInstance) {
     return null;
   }

@@ -63,10 +63,11 @@ function getDisplayName(
 
    Current Month
    +
-   Previous 12 Months
+   Previous 15 Months
 
-   This gives the user a fixed 13-month working window for
-   entering and reviewing historical performance.
+   This gives the user a fixed 16-month working window for
+   entering and reviewing historical performance, reaching
+   September 2025 when the current month is December 2026.
 ========================================================== */
 
 function getCurrentPerformanceMonth(): string {
@@ -126,7 +127,7 @@ function getAvailablePerformanceMonths(): string[] {
 
   return Array.from(
     {
-      length: 13,
+      length: 16,
     },
     (_, index) =>
       addMonths(
@@ -294,7 +295,7 @@ export default function RuntimeNavigation({
 
   /*
    * The navigation itself intentionally provides the full
-   * current + previous 12 month window regardless of whether
+   * current + previous 15 month window regardless of whether
    * a Performance Instance already exists.
    */
 
@@ -610,7 +611,7 @@ export default function RuntimeNavigation({
       `${currentYear}-${selectedMonth}`;
 
     /*
-     * Only allow months that are inside the 13-month Runtime
+     * Only allow months that are inside the 16-month Runtime
      * window.
      */
 
