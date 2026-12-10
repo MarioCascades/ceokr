@@ -22,6 +22,12 @@ import type {
 
 } from "@/lib/domain/keyresultprogress";
 
+import type {
+
+  RetainSharedPerformanceIdentityKey,
+
+} from "@/services/retainsharedperformanceauthorization";
+
 import {
 
   updateRuntimePerformanceInstanceKeyResultAction,
@@ -63,6 +69,10 @@ interface KeyResultRowProps {
   performanceInstanceId: string;
 
   performanceMonth: string;
+
+  executionMode?: "member" | "shared_identity";
+
+  sharedIdentityKey?: RetainSharedPerformanceIdentityKey;
 
   previousKeyResultValues: Record<
 
@@ -139,6 +149,10 @@ export default function KeyResultRow({
   performanceInstanceId,
 
   performanceMonth,
+
+  executionMode = "member",
+
+  sharedIdentityKey,
 
   previousKeyResultValues,
 
@@ -1784,6 +1798,10 @@ export default function KeyResultRow({
 
             }
 
+            executionMode={executionMode}
+
+            sharedIdentityKey={sharedIdentityKey}
+
             onUpdated={
 
               handleInitiativesUpdated
@@ -2218,7 +2236,11 @@ export default function KeyResultRow({
 
               }
 
-              onUpdated={
+              executionMode={executionMode}
+
+            sharedIdentityKey={sharedIdentityKey}
+
+            onUpdated={
 
                 handleInitiativesUpdated
 

@@ -13,7 +13,25 @@ import {
   deleteRuntimePerformanceInstanceInitiativeAction,
 } from "@/app/runtime/actions";
 
+import {
+  updateRetainSharedPerformanceInstanceInitiativeAction,
+  deleteRetainSharedPerformanceInstanceInitiativeAction,
+} from "@/app/runtime/retainsharedactions";
+
+import type {
+  RetainSharedPerformanceIdentityKey,
+} from "@/services/retainsharedperformanceauthorization";
+
 import InitiativeEditor from "./initiativeeditor";
+
+function requireSharedIdentityKey(
+  identityKey: RetainSharedPerformanceIdentityKey | undefined
+): RetainSharedPerformanceIdentityKey {
+  if (!identityKey) {
+    throw new Error("A RETAIN shared identity key is required.");
+  }
+  return identityKey;
+}
 
 interface InitiativeItemProps {
   initiative: RuntimePerformanceInitiative;
@@ -23,6 +41,10 @@ interface InitiativeItemProps {
   performanceInstanceId: string;
 
   performanceInstanceKeyResultId: string;
+
+  executionMode?: "member" | "shared_identity";
+
+  sharedIdentityKey?: RetainSharedPerformanceIdentityKey;
 
   onUpdated?: (
     initiative: RuntimePerformanceInitiative
@@ -38,6 +60,8 @@ export default function InitiativeItem({
   organizationId,
   performanceInstanceId,
   performanceInstanceKeyResultId,
+  executionMode = "member",
+  sharedIdentityKey,
   onUpdated,
   onDeleted,
 }: InitiativeItemProps) {
@@ -77,19 +101,23 @@ export default function InitiativeItem({
     setError(null);
 
     try {
+      const updateInput = {
+        organizationId,
+        performanceInstanceId,
+        performanceInstanceKeyResultId,
+        initiativeId: currentInitiative.id,
+        text,
+      };
+
       const updated =
-        await updateRuntimePerformanceInstanceInitiativeAction({
-          organizationId,
-
-          performanceInstanceId,
-
-          performanceInstanceKeyResultId,
-
-          initiativeId:
-            currentInitiative.id,
-
-          text,
-        });
+        executionMode === "shared_identity"
+          ? await updateRetainSharedPerformanceInstanceInitiativeAction(
+              requireSharedIdentityKey(sharedIdentityKey),
+              updateInput
+            )
+          : await updateRuntimePerformanceInstanceInitiativeAction(
+              updateInput
+            );
 
       const runtimeUpdated: RuntimePerformanceInitiative = {
         ...currentInitiative,
@@ -135,15 +163,22 @@ export default function InitiativeItem({
     setError(null);
 
     try {
-      await deleteRuntimePerformanceInstanceInitiativeAction(
-        organizationId,
-
-        performanceInstanceId,
-
-        performanceInstanceKeyResultId,
-
-        currentInitiative.id
-      );
+      if (executionMode === "shared_identity") {
+        await deleteRetainSharedPerformanceInstanceInitiativeAction(
+          requireSharedIdentityKey(sharedIdentityKey),
+          organizationId,
+          performanceInstanceId,
+          performanceInstanceKeyResultId,
+          currentInitiative.id
+        );
+      } else {
+        await deleteRuntimePerformanceInstanceInitiativeAction(
+          organizationId,
+          performanceInstanceId,
+          performanceInstanceKeyResultId,
+          currentInitiative.id
+        );
+      }
 
       onDeleted?.(
         currentInitiative.id

@@ -6,6 +6,10 @@ import type {
 } from "@/lib/runtime/runtimeperformance";
 
 import type {
+  RetainSharedPerformanceIdentityKey,
+} from "@/services/retainsharedperformanceauthorization";
+
+import type {
   KeyResultProgress,
 } from "@/lib/domain/keyresultprogress";
 
@@ -29,6 +33,10 @@ interface ObjectiveCardProps {
   performanceInstanceId: string;
 
   performanceMonth: string;
+
+  executionMode?: "member" | "shared_identity";
+
+  sharedIdentityKey?: RetainSharedPerformanceIdentityKey;
 
   previousKeyResultValues: Record<
     string,
@@ -69,6 +77,10 @@ export default function ObjectiveCard({
   performanceInstanceId,
 
   performanceMonth,
+
+  executionMode = "member",
+
+  sharedIdentityKey,
 
   previousKeyResultValues,
 
@@ -253,6 +265,10 @@ export default function ObjectiveCard({
                       performanceMonth={
                         performanceMonth
                       }
+
+                      executionMode={executionMode}
+
+                      sharedIdentityKey={sharedIdentityKey}
 
                       previousKeyResultValues={
                         previousKeyResultValues

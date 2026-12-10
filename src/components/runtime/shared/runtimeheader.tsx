@@ -21,6 +21,10 @@ interface RuntimeHeaderProps {
   organization: RuntimeOrganization;
   performanceInstance: PerformanceInstance;
   subject: RuntimeSubject | null;
+  sharedIdentity?: {
+    displayName: string;
+    roleTitle?: string | null;
+  } | null;
 }
 
 function formatPerformanceMonth(
@@ -53,18 +57,22 @@ export default function RuntimeHeader({
   organization,
   performanceInstance,
   subject,
+  sharedIdentity,
 }: RuntimeHeaderProps) {
 
   const displayName =
+    sharedIdentity?.displayName ??
     subject?.displayName ??
     organization.company_name;
 
   const role =
-    subject
-      ? subject.roleTitle ||
-        document.performanceHeader.title ||
-        document.performanceHeader.subtitle
-      : "Organization Performance";
+    sharedIdentity
+      ? sharedIdentity.roleTitle || "Shared Performance Identity"
+      : subject
+        ? subject.roleTitle ||
+          document.performanceHeader.title ||
+          document.performanceHeader.subtitle
+        : "Organization Performance";
 
   return (
     <section

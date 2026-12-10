@@ -685,8 +685,6 @@ export default function RuntimeNavigation({
             height={60}
             priority
             className="
-              h-15
-              w-auto
               max-w-[300px]
               object-contain
             "

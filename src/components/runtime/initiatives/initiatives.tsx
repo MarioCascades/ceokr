@@ -13,9 +13,26 @@ import {
   createRuntimePerformanceInstanceInitiativeAction,
 } from "@/app/runtime/actions";
 
+import {
+  createRetainSharedPerformanceInstanceInitiativeAction,
+} from "@/app/runtime/retainsharedactions";
+
+import type {
+  RetainSharedPerformanceIdentityKey,
+} from "@/services/retainsharedperformanceauthorization";
+
 import InitiativeEditor from "./initiativeeditor";
 
 import InitiativeItem from "./initiativeitem";
+
+function requireSharedIdentityKey(
+  identityKey: RetainSharedPerformanceIdentityKey | undefined
+): RetainSharedPerformanceIdentityKey {
+  if (!identityKey) {
+    throw new Error("A RETAIN shared identity key is required.");
+  }
+  return identityKey;
+}
 
 interface InitiativesProps {
   keyResult: RuntimePerformanceKeyResult;
@@ -23,6 +40,10 @@ interface InitiativesProps {
   organizationId: string;
 
   performanceInstanceId: string;
+
+  executionMode?: "member" | "shared_identity";
+
+  sharedIdentityKey?: RetainSharedPerformanceIdentityKey;
 
   onUpdated?: (
     initiatives: RuntimePerformanceInitiative[]
@@ -35,6 +56,8 @@ export default function Initiatives({
   keyResult,
   organizationId,
   performanceInstanceId,
+  executionMode = "member",
+  sharedIdentityKey,
   onUpdated,
 }: InitiativesProps) {
   const [
@@ -96,17 +119,22 @@ export default function Initiatives({
     setError(null);
 
     try {
+      const createInput = {
+        organizationId,
+        performanceInstanceId,
+        performanceInstanceKeyResultId: keyResult.id,
+        text,
+      };
+
       const created =
-        await createRuntimePerformanceInstanceInitiativeAction({
-          organizationId,
-
-          performanceInstanceId,
-
-          performanceInstanceKeyResultId:
-            keyResult.id,
-
-          text,
-        });
+        executionMode === "shared_identity"
+          ? await createRetainSharedPerformanceInstanceInitiativeAction(
+              requireSharedIdentityKey(sharedIdentityKey),
+              createInput
+            )
+          : await createRuntimePerformanceInstanceInitiativeAction(
+              createInput
+            );
 
       const runtimeCreated: RuntimePerformanceInitiative = {
         id:
@@ -215,6 +243,8 @@ export default function Initiatives({
                 performanceInstanceKeyResultId={
                   keyResult.id
                 }
+                executionMode={executionMode}
+                sharedIdentityKey={sharedIdentityKey}
                 onUpdated={
                   handleUpdated
                 }

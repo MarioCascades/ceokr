@@ -2452,14 +2452,11 @@ export default async function RuntimePage({
 
 
   /* ========================================================
+     RETAIN Shared Identity Runtime
 
-     RETAIN Shared Identity Runtime (Read Only)
-
-     Shared identity editing is intentionally withheld until
-     dedicated shared-identity Runtime actions are connected.
-     This prevents the existing individual-member actions
-     from being used for shared identity records.
-
+     Shared identities use the same Runtime Performance Sheet
+     presentation as individual members, with a dedicated
+     identity-owned save path.
   ======================================================== */
 
   if (params.sharedIdentityKey) {
@@ -2478,81 +2475,90 @@ export default async function RuntimePage({
     ) {
       return (
         <main style={runtimeBrandStyle} className="ce-runtime-theme min-h-screen bg-background">
-          <OrgAdminReturnBar organizationId={organization.id} visible={canReturnToOrgAdmin} showSuperAdmin={isPlatformSuperAdmin} />
+          <OrgAdminReturnBar
+            organizationId={organization.id}
+            visible={canReturnToOrgAdmin}
+            showSuperAdmin={isPlatformSuperAdmin}
+          />
           <RuntimeNavigation {...runtimeNavigationProps} />
           <section className="mx-auto max-w-5xl p-8">
             <h1 className="text-xl font-semibold">Shared Performance Identity Unavailable</h1>
-            <p className="mt-2 text-sm text-muted-foreground">The requested shared identity is not available for this organization.</p>
+            <p className="mt-2 text-sm text-muted-foreground">
+              The requested shared identity is not available for this organization.
+            </p>
           </section>
         </main>
       );
     }
 
+    const identityKey =
+      params.sharedIdentityKey as (typeof allowedIdentityKeys)[number];
+
     const sharedExecution = await loadRetainSharedRuntimeExecution(
-      params.sharedIdentityKey as (typeof allowedIdentityKeys)[number],
+      identityKey,
       performanceMonth
     );
 
     const sharedIdentity = retainSharedIdentities.find(
-      (identity) => identity.identityKey === params.sharedIdentityKey
+      (identity) => identity.identityKey === identityKey
     );
 
-    return (
-      <main style={runtimeBrandStyle} className="ce-runtime-theme min-h-screen bg-background">
-        <OrgAdminReturnBar organizationId={organization.id} visible={canReturnToOrgAdmin} showSuperAdmin={isPlatformSuperAdmin} />
-        <div className="mx-auto w-full max-w-[1500px] space-y-6 px-4 py-6 sm:px-6 lg:px-8 xl:px-10">
-          <RuntimeNavigation
-            {...runtimeNavigationProps}
-            selectedSharedIdentityKey={params.sharedIdentityKey as (typeof allowedIdentityKeys)[number]}
+    if (!sharedExecution) {
+      return (
+        <main style={runtimeBrandStyle} className="ce-runtime-theme min-h-screen bg-background">
+          <OrgAdminReturnBar
+            organizationId={organization.id}
+            visible={canReturnToOrgAdmin}
+            showSuperAdmin={isPlatformSuperAdmin}
           />
-          <section className="rounded-xl border border-border/80 bg-card p-6 shadow-sm">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">RETAIN Shared Performance</p>
-                <h1 className="mt-1 text-2xl font-semibold text-[#082550]">{sharedIdentity?.displayName ?? "Shared Identity"}</h1>
-                <p className="mt-1 text-sm text-muted-foreground">Performance Month: {performanceMonth}</p>
-              </div>
-              <span className="rounded-md border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-800">Read only during integration</span>
-            </div>
-            {!sharedExecution ? (
-              <p className="mt-6 rounded-lg bg-muted/40 p-4 text-sm text-muted-foreground">No Performance Instance exists for this historical month. Historical months are not automatically recreated from current OKRs.</p>
-            ) : (
-              <div className="mt-6 space-y-5">
-                {sharedExecution.objectives.length === 0 ? (
-                  <p className="text-sm text-muted-foreground">No objectives are currently available for this shared identity.</p>
-                ) : sharedExecution.objectives.map((objective) => (
-                  <article key={objective.id} className="rounded-lg border border-border/70 p-4">
-                    <h2 className="font-semibold text-foreground">{objective.title}</h2>
-                    {objective.description ? <p className="mt-1 text-sm text-muted-foreground">{objective.description}</p> : null}
-                    <div className="mt-3 space-y-3">
-                      {objective.keyResults.map((keyResult) => {
-                        const progress = sharedExecution.keyResultProgress.find(
-                          (item) => item.performanceInstanceKeyResultId === keyResult.id
-                        );
-                        return (
-                          <div key={keyResult.id} className="rounded-md bg-muted/30 p-3">
-                            <div className="font-medium text-sm">{keyResult.title}</div>
-                            <div className="mt-1 grid gap-1 text-xs text-muted-foreground sm:grid-cols-3">
-                              <span>Target: {String(keyResult.target ?? "Not set")}</span>
-                              <span>Actual: {progress?.currentValue === undefined || progress?.currentValue === null || progress.currentValue === "" ? "Not entered" : String(progress.currentValue)}</span>
-                              <span>Score: {progress?.score ?? "Not scored"}</span>
-                            </div>
-                            {keyResult.initiatives.length > 0 ? (
-                              <ul className="mt-2 list-disc pl-5 text-xs text-muted-foreground">
-                                {keyResult.initiatives.map((initiative) => <li key={initiative.id}>{initiative.text}</li>)}
-                              </ul>
-                            ) : null}
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </article>
-                ))}
-              </div>
-            )}
-          </section>
-        </div>
-      </main>
+          <div className="mx-auto w-full max-w-[1500px] space-y-6 px-4 py-6 sm:px-6 lg:px-8 xl:px-10">
+            <RuntimeNavigation
+              {...runtimeNavigationProps}
+              selectedSharedIdentityKey={identityKey}
+            />
+            <section className="rounded-xl border border-border/80 bg-card p-6 shadow-sm">
+              <h1 className="text-xl font-semibold text-[#082550]">
+                Performance Sheet not available
+              </h1>
+              <p className="mt-2 text-sm text-muted-foreground">
+                No Performance Instance is available for {sharedIdentity?.displayName ?? "this shared identity"} in {performanceMonth}. Historical months are not automatically recreated from current OKRs.
+              </p>
+            </section>
+          </div>
+        </main>
+      );
+    }
+
+    return (
+      <div style={runtimeBrandStyle} className="ce-runtime-theme min-h-screen">
+        <OrgAdminReturnBar
+          organizationId={organization.id}
+          visible={canReturnToOrgAdmin}
+          showSuperAdmin={isPlatformSuperAdmin}
+        />
+        <PerformanceSheet
+          document={sharedExecution.performanceSheet.document}
+          objectives={sharedExecution.objectives}
+          keyResultProgress={sharedExecution.keyResultProgress}
+          organizationId={organization.id}
+          organization={organization}
+          performanceInstanceId={sharedExecution.performanceInstance.id}
+          performanceInstance={sharedExecution.performanceInstance}
+          subject={null}
+          executionMode="shared_identity"
+          sharedIdentity={{
+            id: sharedExecution.subject.id,
+            identityKey: sharedExecution.subject.identityKey,
+            displayName: sharedIdentity?.displayName ?? sharedExecution.subject.displayName,
+          }}
+          members={performanceMembers}
+          previousKeyResultValues={sharedExecution.previousKeyResultValues}
+          performanceMonths={sharedExecution.performanceMonths}
+          operationalTables={operationalTables}
+          navigationTabs={savedNavigationTabs}
+          stickyReturnBarVisible={canReturnToOrgAdmin}
+        />
+      </div>
     );
   }
 

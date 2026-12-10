@@ -62,6 +62,18 @@ import {
 
 } from "@/app/runtime/actions";
 
+import {
+
+  saveRetainSharedPerformanceSheetAction,
+
+} from "@/app/runtime/retainsharedactions";
+
+import type {
+
+  RetainSharedPerformanceIdentityKey,
+
+} from "@/services/retainsharedperformanceauthorization";
+
 import ObjectiveCard from "./objectivecard";
 
 
@@ -150,6 +162,30 @@ export interface RuntimeOperationalTableNavigationItem {
 
 }
 
+export interface SharedRuntimeIdentity {
+
+  id: string;
+
+  identityKey: RetainSharedPerformanceIdentityKey;
+
+  displayName: string;
+
+  roleTitle?: string | null;
+
+}
+
+export interface RuntimePerformanceSavePayload {
+
+  organizationId: string;
+
+  performanceInstanceId: string;
+
+  employeeComments: string;
+
+  keyResults: RuntimePerformanceKeyResultDraft[];
+
+}
+
 interface PerformanceSheetProps {
 
   document: BuilderDocument;
@@ -187,6 +223,26 @@ interface PerformanceSheetProps {
   performanceInstance: PerformanceInstance;
 
   subject: RuntimeSubject | null;
+
+  /**
+   * Explicit execution mode. Member remains the default so all
+   * existing Member Runtime callers retain their current behavior.
+   */
+  executionMode?: "member" | "shared_identity";
+
+  /**
+   * Shared identities are not employee/member records. Supply this
+   * separately rather than manufacturing a RuntimeSubject.
+   */
+  sharedIdentity?: SharedRuntimeIdentity;
+
+  /**
+   * Dedicated shared-identity save path. Required when executionMode
+   * is shared_identity; the individual Member action is never used.
+   */
+  onSaveSharedPerformance?: (
+    payload: RuntimePerformanceSavePayload
+  ) => Promise<{ performanceInstance: PerformanceInstance }>;
 
   /*
 
@@ -264,6 +320,12 @@ export default function PerformanceSheet({
   performanceInstance,
 
   subject,
+
+  executionMode = "member",
+
+  sharedIdentity,
+
+  onSaveSharedPerformance,
 
   members = [],
 
@@ -686,21 +748,33 @@ export default function PerformanceSheet({
 
         );
 
+      const savePayload: RuntimePerformanceSavePayload = {
+
+        organizationId,
+
+        performanceInstanceId,
+
+        employeeComments,
+
+        keyResults: drafts,
+
+      };
+
       const updated =
-
-        await saveRuntimePerformanceSheetAction({
-
-          organizationId,
-
-          performanceInstanceId,
-
-          employeeComments,
-
-          keyResults:
-
-            drafts,
-
-        });
+        executionMode === "shared_identity"
+          ? sharedIdentity
+            ? onSaveSharedPerformance
+              ? await onSaveSharedPerformance(savePayload)
+              : await saveRetainSharedPerformanceSheetAction(
+                  sharedIdentity.identityKey,
+                  savePayload
+                )
+            : (() => {
+                throw new Error(
+                  "The shared performance identity has not been configured."
+                );
+              })()
+          : await saveRuntimePerformanceSheetAction(savePayload);
 
       /*
 
@@ -896,7 +970,10 @@ export default function PerformanceSheet({
 
           {!memberMode &&
 
-            members.length > 0 && (
+            (
+              members.length > 0 ||
+              executionMode === "shared_identity"
+            ) && (
 
               <RuntimeNavigation
 
@@ -915,6 +992,14 @@ export default function PerformanceSheet({
                 selectedSubjectId={
 
                   subject?.id
+
+                }
+
+                selectedSharedIdentityKey={
+
+                  executionMode === "shared_identity"
+                    ? sharedIdentity?.identityKey
+                    : undefined
 
                 }
 
@@ -1008,6 +1093,12 @@ export default function PerformanceSheet({
 
                 subject
 
+              }
+
+              sharedIdentity={
+                executionMode === "shared_identity"
+                  ? sharedIdentity
+                  : undefined
               }
 
             />
@@ -1346,6 +1437,10 @@ export default function PerformanceSheet({
 
                 }
 
+                executionMode={executionMode}
+
+                sharedIdentityKey={sharedIdentity?.identityKey}
+
                 previousKeyResultValues={
 
                   previousKeyResultValues
@@ -1459,7 +1554,7 @@ export default function PerformanceSheet({
 
           >
 
-            Employee Comments
+            {executionMode === "shared_identity" ? "Shared Identity Comments" : "Employee Comments"}
 
           </h2>
 
@@ -1489,7 +1584,7 @@ export default function PerformanceSheet({
 
             }
 
-            label="Employee Comments"
+            label={executionMode === "shared_identity" ? "Shared Identity Comments" : "Employee Comments"}
 
             placeholder={
 
