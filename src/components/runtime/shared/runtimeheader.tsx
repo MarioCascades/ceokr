@@ -167,19 +167,21 @@ export default function RuntimeHeader({
                 </div>
               )}
 
-              <p
-                className="
-                  min-w-0
-                  truncate
-                  text-[9px]
-                  font-bold
-                  uppercase
-                  tracking-[0.16em]
-                  text-secondary
-                "
-              >
-                {organization.company_name}
-              </p>
+              {!sharedIdentity && (
+                <p
+                  className="
+                    min-w-0
+                    truncate
+                    text-[9px]
+                    font-bold
+                    uppercase
+                    tracking-[0.16em]
+                    text-secondary
+                  "
+                >
+                  {organization.company_name}
+                </p>
+              )}
             </div>
 
             <div
