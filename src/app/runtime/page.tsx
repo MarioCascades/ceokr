@@ -2481,22 +2481,15 @@ export default async function RuntimePage({
         params.sharedIdentityKey as (typeof allowedIdentityKeys)[number]
       )
     ) {
-      return (
-        <main style={runtimeBrandStyle} className="ce-runtime-theme min-h-screen bg-background">
-          <OrgAdminReturnBar
-            organizationId={organization.id}
-            visible={canReturnToOrgAdmin}
-            showSuperAdmin={isPlatformSuperAdmin}
-          />
-          <RuntimeNavigation {...runtimeNavigationProps} />
-          <section className="mx-auto max-w-5xl p-8">
-            <h1 className="text-xl font-semibold">Shared Performance Identity Unavailable</h1>
-            <p className="mt-2 text-sm text-muted-foreground">
-              The requested shared identity is not available for this organization.
-            </p>
-          </section>
-        </main>
-      );
+      // A shared-identity URL is valid only within RETAIN. If a stale
+      // identity parameter is carried into another organization's Runtime,
+      // remove it and let that organization's normal landing-tab resolution run.
+      const query = new URLSearchParams({
+        organizationId: organization.id,
+        performanceMonth,
+      });
+
+      redirect(`/runtime?${query.toString()}`);
     }
 
     const identityKey =

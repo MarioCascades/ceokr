@@ -21,13 +21,6 @@ interface RuntimeSharedIdentityTab {
   displayName: string;
 }
 
-const DEFAULT_SHARED_IDENTITIES: RuntimeSharedIdentityTab[] = [
-  { identityKey: "sales", displayName: "Sales" },
-  { identityKey: "client_success", displayName: "Client Success" },
-  { identityKey: "patient_success", displayName: "Patient Success" },
-  { identityKey: "social_media", displayName: "Social Media" },
-];
-
 interface RuntimeNavigationProps {
   organizationId: string;
   members: UserManagementRecord[];
@@ -261,7 +254,7 @@ export default function RuntimeNavigation({
   members,
   selectedSubjectId,
   selectedSharedIdentityKey,
-  sharedIdentities = DEFAULT_SHARED_IDENTITIES,
+  sharedIdentities = [],
   performanceMonth,
   performanceMonths,
   tabOrder,
