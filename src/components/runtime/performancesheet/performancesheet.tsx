@@ -237,6 +237,15 @@ interface PerformanceSheetProps {
   sharedIdentity?: SharedRuntimeIdentity;
 
   /**
+   * RETAIN shared identities supplied by the organization Runtime page.
+   * Optional to preserve existing Member Workspace callers.
+   */
+  sharedIdentities?: {
+    identityKey: RetainSharedPerformanceIdentityKey;
+    displayName: string;
+  }[];
+
+  /**
    * Dedicated shared-identity save path. Required when executionMode
    * is shared_identity; the individual Member action is never used.
    */
@@ -339,6 +348,8 @@ export default function PerformanceSheet({
   executionMode = "member",
 
   sharedIdentity,
+
+  sharedIdentities = [],
 
   onSaveSharedPerformance,
 
@@ -1050,6 +1061,8 @@ export default function PerformanceSheet({
                     : undefined
 
                 }
+
+                sharedIdentities={sharedIdentities}
 
                 performanceMonth={
 

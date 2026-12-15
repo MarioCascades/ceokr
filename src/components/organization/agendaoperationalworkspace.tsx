@@ -2,7 +2,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 
 import {
   addCustomTableOperationalRowAction,
@@ -93,13 +93,13 @@ const BOARD_KEY = "_agendaBoardRecord";
 const LEGACY_INDIE_ORTHO_BOARD_KEY = "_indieOrthoAgendaBoardRecord";
 
 const INPUT_CLASS =
-  "w-full min-h-9 rounded-md border border-[#B4C2D1]/80 bg-white px-3 py-2 text-sm leading-5 text-[#272D2C] outline-none transition-colors focus:border-[#082550] focus:ring-2 focus:ring-[#082550]/10 disabled:cursor-not-allowed disabled:opacity-60";
+  "w-full min-h-9 rounded-md border border-[#B4C2D1]/80 bg-white px-3 py-2 text-sm leading-5 text-[#272D2C] outline-none transition-colors focus:border-[var(--agenda-primary)] focus:ring-2 focus:ring-[var(--agenda-primary)]/10 disabled:cursor-not-allowed disabled:opacity-60";
 
 const BUTTON_CLASS =
-  "inline-flex min-h-9 items-center justify-center rounded-md border px-3.5 py-2 text-xs font-semibold leading-none transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#082550]/30 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-45";
+  "inline-flex min-h-9 items-center justify-center rounded-md border px-3.5 py-2 text-xs font-semibold leading-none transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--agenda-primary)]/30 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-45";
 
 const PRIMARY_ACTION_CLASS =
-  `${BUTTON_CLASS} border-[#082550] bg-[#082550] text-white shadow-sm hover:border-[#164477] hover:bg-[#164477] active:bg-[#061C3D]`;
+  `${BUTTON_CLASS} border-[var(--agenda-primary)] bg-[var(--agenda-primary)] text-[var(--agenda-primary-text)] shadow-sm hover:border-[var(--agenda-primary-hover)] hover:bg-[var(--agenda-primary-hover)] active:bg-[var(--agenda-primary-active)]`;
 
 function createId(prefix: string, index: number): string {
   return `${prefix}-${index}-${Date.now()}-${Math.random()
@@ -288,7 +288,7 @@ function SectionHeader({
   return (
     <div className="flex flex-col gap-3 border-b border-[#B4C2D1]/60 bg-[#F7F9FB] px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between">
       <div>
-        <h3 className="text-sm font-extrabold uppercase tracking-[0.08em] text-[#082550]">
+        <h3 className="text-sm font-extrabold uppercase tracking-[0.08em] text-[var(--agenda-primary)]">
           {title}
         </h3>
         {description && (
@@ -745,7 +745,7 @@ export default function AgendaOperationalWorkspace({
       disabled={!canEditRows || reloading}
       value={value}
       onChange={(event) => onChange(event.target.value as ProgressCheck)}
-      className={`mx-auto h-8 w-[132px] min-w-[132px] max-w-[132px] rounded-md border px-3 py-2 text-center text-xs font-bold outline-none transition focus:ring-2 focus:ring-[#082550]/20 disabled:cursor-not-allowed disabled:opacity-60 ${
+      className={`mx-auto h-8 w-[132px] min-w-[132px] max-w-[132px] rounded-md border px-3 py-2 text-center text-xs font-bold outline-none transition focus:ring-2 focus:ring-[var(--agenda-primary)]/20 disabled:cursor-not-allowed disabled:opacity-60 ${
         value === "Completed"
           ? "border-[#27AE60] bg-[#27AE60] text-[#272D2C]"
           : "border-[#E26D5C] bg-[#E26D5C] text-[#272D2C]"
@@ -780,21 +780,32 @@ export default function AgendaOperationalWorkspace({
     </button>
   );
 
+  const isRetain = organizationName.trim().toLowerCase() === "retain";
+  const agendaThemeStyle = {
+    "--agenda-primary": isRetain ? "#65AAA7" : "#082550",
+    "--agenda-primary-hover": isRetain ? "#559895" : "#164477",
+    "--agenda-primary-active": isRetain ? "#477F7C" : "#061C3D",
+    "--agenda-primary-text": isRetain ? "#272D2C" : "#FFFFFF",
+  } as CSSProperties;
+
   return (
-    <section className="space-y-4 text-[#272D2C]">
+    <section
+      style={agendaThemeStyle}
+      className="space-y-4 text-[#272D2C]"
+    >
       <div className="sticky top-[170px] z-30 overflow-hidden rounded-xl border border-[#B4C2D1]/70 bg-white shadow-[0_2px_10px_rgba(8,37,80,0.045)] md:top-[116px]">
-        <div className="relative overflow-hidden bg-[#082550] px-3 py-3 text-white sm:px-4">
+        <div className="relative overflow-hidden bg-[var(--agenda-primary)] px-3 py-3 text-[var(--agenda-primary-text)] sm:px-4">
           <div
             aria-hidden="true"
             className="pointer-events-none absolute -right-12 -top-16 h-32 w-32 rounded-full bg-white/10 blur-2xl"
           />
           <div className="relative flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="min-w-0 flex-1">
-              <p className="min-w-0 truncate text-[9px] font-bold uppercase tracking-[0.16em] text-[#B4C2D1]">
+              <p className="min-w-0 truncate text-[9px] font-bold uppercase tracking-[0.16em] text-[var(--agenda-primary-text)]">
                 {organizationName}
               </p>
               <div className="mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                <h1 className="text-xl font-black leading-none tracking-tight sm:text-2xl">
+                <h1 className="text-xl font-black leading-none tracking-tight text-white sm:text-2xl">
                   {tableName || "Agenda"}
                 </h1>
                 <p className="text-xs font-semibold text-[#E26D5C] sm:text-sm">
@@ -833,7 +844,7 @@ export default function AgendaOperationalWorkspace({
                 and are not tied to a performance month.
               </p>
               <p className="mt-2 text-xs text-gray-600">
-                <span className="font-bold text-[#082550]">Last Updated:</span>{" "}
+                <span className="font-bold text-[var(--agenda-primary)]">Last Updated:</span>{" "}
                 {formatDateTime(lastUpdated)}
               </p>
             </div>
@@ -844,7 +855,7 @@ export default function AgendaOperationalWorkspace({
                     ? "text-red-700"
                     : saveStatus === "saved"
                       ? "text-emerald-700"
-                      : "text-[#082550]"
+                      : "text-[var(--agenda-primary)]"
                 }`}
                 role="status"
                 aria-live="polite"
@@ -865,7 +876,7 @@ export default function AgendaOperationalWorkspace({
                   type="button"
                   disabled={reloading}
                   onClick={retrySave}
-                  className="inline-flex items-center justify-center rounded-lg border border-[#E26D5C] bg-white px-3 py-1.5 text-xs font-semibold text-[#082550] transition hover:bg-[#E9F4F8] disabled:cursor-not-allowed disabled:opacity-40"
+                  className="inline-flex items-center justify-center rounded-lg border border-[#E26D5C] bg-white px-3 py-1.5 text-xs font-semibold text-[var(--agenda-primary)] transition hover:bg-[#E9F4F8] disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   Retry Save
                 </button>
@@ -880,7 +891,7 @@ export default function AgendaOperationalWorkspace({
                   saveStatus === "error"
                 }
                 onClick={() => void handleRefresh()}
-                className={`${BUTTON_CLASS} border-[#B4C2D1] bg-white text-[#082550]`}
+                className={`${BUTTON_CLASS} border-[#B4C2D1] bg-white text-[var(--agenda-primary)]`}
               >
                 {reloading ? "Reloading..." : "Reload Saved Board"}
               </button>
@@ -906,7 +917,7 @@ export default function AgendaOperationalWorkspace({
           role="status"
           className="rounded-xl border border-[#B4C2D1] bg-[#E9F4F8] px-3 py-2"
         >
-          <p className="text-sm font-medium text-[#082550]">{notice}</p>
+          <p className="text-sm font-medium text-[var(--agenda-primary)]">{notice}</p>
         </div>
       )}
 
@@ -925,7 +936,7 @@ export default function AgendaOperationalWorkspace({
 
         <div className="overflow-x-auto">
           <table className="w-full min-w-[560px] border-collapse text-left text-sm">
-            <thead className="bg-[#082550] text-white">
+            <thead className="bg-[var(--agenda-primary)] text-[var(--agenda-primary-text)]">
               <tr>
                 <th className="w-12 px-3 py-2 text-xs text-center">#</th>
                 <th className="px-3 py-2 text-xs text-center">Wins</th>
@@ -1014,7 +1025,7 @@ export default function AgendaOperationalWorkspace({
 
         <div className="overflow-x-auto">
           <table className="w-full min-w-[1200px] border-collapse text-left text-sm">
-            <thead className="bg-[#082550] text-white">
+            <thead className="bg-[var(--agenda-primary)] text-[var(--agenda-primary-text)]">
               <tr>
                 <th className="px-3 py-2 text-xs text-center">Name of the Event</th>
                 <th className="px-3 py-2 text-xs text-center">Location</th>
@@ -1117,7 +1128,7 @@ export default function AgendaOperationalWorkspace({
 
         <div className="overflow-x-auto">
           <table className="w-full min-w-[1000px] border-collapse text-left text-sm">
-            <thead className="bg-[#082550] text-white">
+            <thead className="bg-[var(--agenda-primary)] text-[var(--agenda-primary-text)]">
               <tr>
                 <th className="px-3 py-2 text-xs text-center">Rocks</th>
                 <th className="px-3 py-2 text-xs text-center">Target</th>
@@ -1202,7 +1213,7 @@ export default function AgendaOperationalWorkspace({
         />
         <div className="overflow-x-auto">
           <table className="w-full min-w-[1450px] border-collapse text-left text-sm">
-            <thead className="bg-[#082550] text-white">
+            <thead className="bg-[var(--agenda-primary)] text-[var(--agenda-primary-text)]">
               <tr>
                 <th className="px-2 py-2 text-center text-xs">Requestor</th>
                 <th className="px-2 py-2 text-center text-xs">Assignee</th>
@@ -1312,7 +1323,7 @@ export default function AgendaOperationalWorkspace({
         />
         <div className="overflow-x-auto">
           <table className="w-full min-w-[1250px] border-collapse text-left text-sm">
-            <thead className="bg-[#082550] text-white"><tr>
+            <thead className="bg-[var(--agenda-primary)] text-[var(--agenda-primary-text)]"><tr>
               <th className="px-3 py-2 text-xs text-center">Requestor</th><th className="px-3 py-2 text-xs text-center">Assignee</th><th className="px-3 py-2 text-xs text-center">Item</th><th className="px-3 py-2 text-xs text-center">Remarks</th><th className="w-40 px-3 py-2 text-xs text-center">Date Requested</th><th className="w-44 px-3 py-2 text-xs text-center">Progress Check</th><th className="w-24 px-3 py-2  text-xs text-center">Action</th>
             </tr></thead>
             <tbody className="divide-y divide-[#B4C2D1]/50">
@@ -1355,7 +1366,7 @@ export default function AgendaOperationalWorkspace({
         <p className="text-[11px] text-gray-500">
           Operations Project Management
         </p>
-        <p className="text-[11px] font-medium text-[#082550]/70">
+        <p className="text-[11px] font-medium text-[var(--agenda-primary)]/70">
           Last successful save: {formatDateTime(lastUpdated)}
         </p>
       </div>

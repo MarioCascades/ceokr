@@ -2586,6 +2586,7 @@ export default async function RuntimePage({
             identityKey: sharedExecution.subject.identityKey,
             displayName: sharedIdentity?.displayName ?? sharedExecution.subject.displayName,
           }}
+          sharedIdentities={retainSharedIdentities}
           members={performanceMembers}
           previousKeyResultValues={sharedExecution.previousKeyResultValues}
           performanceMonths={sharedExecution.performanceMonths}
