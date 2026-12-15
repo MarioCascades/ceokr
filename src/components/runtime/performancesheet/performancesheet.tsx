@@ -137,7 +137,7 @@ export interface RuntimePerformanceKeyResultDraft {
 
   currentValue: number | string;
 
-  score: number;
+  score: number | null;
 
   employeeComment?: string;
 
@@ -300,6 +300,21 @@ interface PerformanceSheetProps {
 
    Performance Sheet
 \========================================================== */
+
+const KR_CUSTOM_ORGANIZATION_ID = "717ac467-67e6-40e6-b6e8-16da9c3270c6";
+const KR_CUSTOM_MEMBER_ID = "4301a17b-7723-45be-b312-d3dd047a0b89";
+const KR_CUSTOM_MONTH = "2026-12-01";
+const KR_CUSTOM_NUMERATOR_TITLE = "# of Patients Past ECD (Kirkland)";
+const KR_CUSTOM_DENOMINATOR_TITLE = "Total Number of Active Patients (Kirkland)";
+
+function parseKirklandActual(value: number | string | undefined): number | null {
+  if (value === undefined) return null;
+  if (typeof value === "number") return Number.isFinite(value) ? value : null;
+  const normalized = value.trim().replace(/,/g, "");
+  if (!normalized) return null;
+  const parsed = Number(normalized);
+  return Number.isFinite(parsed) ? parsed : null;
+}
 
 export default function PerformanceSheet({
 
@@ -588,6 +603,39 @@ export default function PerformanceSheet({
     ""
 
   );
+
+  const isAlissaKirklandDecember2026 =
+    organizationId === KR_CUSTOM_ORGANIZATION_ID &&
+    subject?.id === KR_CUSTOM_MEMBER_ID &&
+    performanceInstance.memberId === KR_CUSTOM_MEMBER_ID &&
+    performanceInstance.performanceMonth === KR_CUSTOM_MONTH &&
+    executionMode === "member" &&
+    !performanceInstance.performanceIdentityId;
+
+  const customScoreByKeyResultId: Record<string, number | null> = {};
+
+  if (isAlissaKirklandDecember2026) {
+    const runtimeKeyResults = objectives.flatMap((objective) => objective.keyResults);
+    const numeratorKeyResult = runtimeKeyResults.find((item) => item.title === KR_CUSTOM_NUMERATOR_TITLE);
+    const denominatorKeyResult = runtimeKeyResults.find((item) => item.title === KR_CUSTOM_DENOMINATOR_TITLE);
+    const numeratorProgress = numeratorKeyResult
+      ? keyResultProgress.find((item) => item.performanceInstanceKeyResultId === numeratorKeyResult.id)
+      : undefined;
+    const denominatorProgress = denominatorKeyResult
+      ? keyResultProgress.find((item) => item.performanceInstanceKeyResultId === denominatorKeyResult.id)
+      : undefined;
+    const numeratorDraft = numeratorProgress ? keyResultDrafts[numeratorProgress.id] : undefined;
+    const denominatorDraft = denominatorProgress ? keyResultDrafts[denominatorProgress.id] : undefined;
+    const numerator = parseKirklandActual(numeratorDraft?.currentValue ?? numeratorProgress?.currentValue);
+    const denominator = parseKirklandActual(denominatorDraft?.currentValue ?? denominatorProgress?.currentValue);
+
+    if (numeratorKeyResult) {
+      customScoreByKeyResultId[numeratorKeyResult.id] =
+        denominatorKeyResult && numerator !== null && denominator !== null && denominator > 0
+          ? (numerator / denominator) * 100
+          : null;
+    }
+  }
 
   /* ========================================================
 
@@ -1452,6 +1500,8 @@ export default function PerformanceSheet({
                   editing
 
                 }
+
+                customScoreByKeyResultId={customScoreByKeyResultId}
 
                 onKeyResultDraftChange={
 

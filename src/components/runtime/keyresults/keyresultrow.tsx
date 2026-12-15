@@ -100,6 +100,9 @@ interface KeyResultRowProps {
 
   editing?: boolean;
 
+  /** Optional externally calculated score; null means inputs are incomplete. */
+  customScore?: number | null;
+
   /**
 
    * Reports the current Key Result draft
@@ -159,6 +162,7 @@ export default function KeyResultRow({
   previousKeyResultScores = {},
 
   editing: globalEditing = false,
+  customScore,
 
   onDraftChange,
 
@@ -642,20 +646,13 @@ export default function KeyResultRow({
         : persistedScore;
 
   const scoreDisplay =
-
-    isDisplayOnly
-
-      ? null
-
-      : hasCurrentValue
-
-        ? Math.round(
-
-            score
-
-          )
-
-        : null;
+    customScore !== undefined
+      ? customScore === null ? null : Math.round(customScore)
+      : isDisplayOnly
+        ? null
+        : hasCurrentValue
+          ? Math.round(score)
+          : null;
 
   /* ========================================================
 
@@ -779,7 +776,9 @@ export default function KeyResultRow({
 
       score:
 
-        isDisplayOnly
+        customScore !== undefined
+          ? customScore
+          : isDisplayOnly
 
           ? 0
 
@@ -810,6 +809,8 @@ export default function KeyResultRow({
     currentValue,
 
     calculatedScore,
+
+    customScore,
 
     persistedScore,
 
@@ -849,7 +850,9 @@ export default function KeyResultRow({
 
     const nextScore =
 
-      isDisplayOnly
+      customScore !== undefined
+        ? customScore
+        : isDisplayOnly
 
         ? 0
 

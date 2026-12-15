@@ -52,7 +52,7 @@ export interface KeyResultProgress {
    * Range:
    * 0 - 100
    */
-  score: number;
+  score: number | null;
 
   /*
    * Optional confidence rating.

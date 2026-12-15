@@ -49,13 +49,38 @@ export interface SaveRuntimePerformanceKeyResultInput {
 
   currentValue: number | string;
 
-  score: number;
+  score: number | null;
 
   employeeComment?: string;
 
   managerComment?: string;
 }
 
+
+const KR_ORGANIZATION_ID = "717ac467-67e6-40e6-b6e8-16da9c3270c6";
+const KR_MEMBER_ID = "4301a17b-7723-45be-b312-d3dd047a0b89";
+const KR_PERFORMANCE_MONTH = "2026-12-01";
+const KR_NUMERATOR_TITLE = "# of Patients Past ECD (Kirkland)";
+const KR_DENOMINATOR_TITLE = "Total Number of Active Patients (Kirkland)";
+
+function toFiniteActual(value: number | string): number | null {
+  if (typeof value === "number") return Number.isFinite(value) ? value : null;
+  const normalized = value.trim().replace(/,/g, "");
+  if (!normalized) return null;
+  const parsed = Number(normalized);
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
+function calculateAlissaKirklandEcdScore(
+  numeratorValue: number | string,
+  denominatorValue: number | string
+): number | null {
+  const numerator = toFiniteActual(numeratorValue);
+  const denominator = toFiniteActual(denominatorValue);
+  if (numerator === null || denominator === null || denominator <= 0) return null;
+  const score = (numerator / denominator) * 100;
+  return Number.isFinite(score) ? score : null;
+}
 
 export interface SaveRuntimePerformanceSheetInput {
   organizationId: string;
@@ -125,6 +150,12 @@ export async function saveRuntimePerformanceSheet(
   }
 
 
+  const isAlissaKirklandDecember2026 =
+    performanceInstance.organizationId === KR_ORGANIZATION_ID &&
+    performanceInstance.memberId === KR_MEMBER_ID &&
+    performanceInstance.performanceMonth === KR_PERFORMANCE_MONTH &&
+    !performanceInstance.performanceIdentityId;
+
   /* ========================================================
      Load Runtime Key Results
   ======================================================== */
@@ -176,6 +207,21 @@ export async function saveRuntimePerformanceSheet(
       )
     );
 
+
+  const draftByProgressId = new Map(input.keyResults.map((draft) => [draft.progressId, draft]));
+  const numeratorKeyResult = keyResults.find((item) => item.title === KR_NUMERATOR_TITLE);
+  const denominatorKeyResult = keyResults.find((item) => item.title === KR_DENOMINATOR_TITLE);
+  let alissaCustomScore: number | null | undefined;
+
+  if (isAlissaKirklandDecember2026 && numeratorKeyResult && denominatorKeyResult) {
+    const numeratorProgress = progressRecords.find((item) => item.performanceInstanceKeyResultId === numeratorKeyResult.id);
+    const denominatorProgress = progressRecords.find((item) => item.performanceInstanceKeyResultId === denominatorKeyResult.id);
+    const numeratorDraft = numeratorProgress ? draftByProgressId.get(numeratorProgress.id) : undefined;
+    const denominatorDraft = denominatorProgress ? draftByProgressId.get(denominatorProgress.id) : undefined;
+    const numeratorActual = numeratorDraft?.currentValue ?? numeratorProgress?.currentValue ?? "";
+    const denominatorActual = denominatorDraft?.currentValue ?? denominatorProgress?.currentValue ?? "";
+    alissaCustomScore = calculateAlissaKirklandEcdScore(numeratorActual, denominatorActual);
+  }
 
   /* ========================================================
      Save Key Result Drafts
@@ -289,28 +335,23 @@ export async function saveRuntimePerformanceSheet(
        Validate Score
     ====================================================== */
 
-    if (
-      !Number.isFinite(
-        draft.score
-      )
-    ) {
+    const isAlissaCustomNumerator =
+      isAlissaKirklandDecember2026 &&
+      keyResult.title === KR_NUMERATOR_TITLE;
+    const scoreToPersist = isAlissaCustomNumerator
+      ? (alissaCustomScore ?? null)
+      : draft.score;
 
-      throw new Error(
-        `Invalid score for Key Result "${keyResult.title}".`
-      );
-
+    if (scoreToPersist !== null && !Number.isFinite(scoreToPersist)) {
+      throw new Error(`Invalid score for Key Result "${keyResult.title}".`);
     }
 
+    if (scoreToPersist !== null && (scoreToPersist < 0 || scoreToPersist > 100)) {
+      throw new Error(`Key Result "${keyResult.title}" must have a score between 0 and 100.`);
+    }
 
-    if (
-      draft.score < 0 ||
-      draft.score > 100
-    ) {
-
-      throw new Error(
-        `Key Result "${keyResult.title}" must have a score between 0 and 100.`
-      );
-
+    if (scoreToPersist === null && !isAlissaCustomNumerator) {
+      throw new Error(`Key Result "${keyResult.title}" requires a numeric score.`);
     }
 
 
@@ -369,7 +410,7 @@ export async function saveRuntimePerformanceSheet(
           draft.currentValue,
 
         score:
-          draft.score,
+          scoreToPersist,
 
         confidence:
           progress.confidence,
@@ -495,7 +536,7 @@ export async function saveRuntimePerformanceSheet(
       continue;
     }
 
-    if (!Number.isFinite(progress.score)) {
+    if (progress.score === null || !Number.isFinite(progress.score)) {
       continue;
     }
 

@@ -59,7 +59,7 @@ interface KeyResultProgressRecord {
   objective_id: string;
   key_result_id: string;
   current_value: unknown;
-  score: number;
+  score: number | null;
   confidence: number | null;
   employee_comment: string | null;
   manager_comment: string | null;
@@ -250,7 +250,7 @@ export async function saveRetainSharedPerformanceSheet(
       );
     }
 
-    if (!Number.isFinite(draft.score) || draft.score < 0 || draft.score > 100) {
+    if (draft.score === null || !Number.isFinite(draft.score) || draft.score < 0 || draft.score > 100) {
       throw new Error(`Key Result "${keyResult.title}" must have a score between 0 and 100.`);
     }
 
@@ -337,7 +337,11 @@ export async function saveRetainSharedPerformanceSheet(
         ? Number.isFinite(currentValue)
         : typeof currentValue === "string" && currentValue.trim().length > 0;
 
-    if (!hasActualValue || !Number.isFinite(progress.score)) {
+    if (
+      !hasActualValue ||
+      typeof progress.score !== "number" ||
+      !Number.isFinite(progress.score)
+    ) {
       continue;
     }
 

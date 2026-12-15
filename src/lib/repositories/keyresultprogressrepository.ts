@@ -21,7 +21,7 @@ interface KeyResultProgressRecord {
 
   current_value: unknown;
 
-  score: number;
+  score: number | null;
 
   confidence: number | null;
 

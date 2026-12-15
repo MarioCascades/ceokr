@@ -50,6 +50,8 @@ interface ObjectiveCardProps {
 
   editing?: boolean;
 
+  customScoreByKeyResultId?: Record<string, number | null>;
+
   /*
    * Runtime Performance Sheet owns the
    * Performance draft.
@@ -87,6 +89,8 @@ export default function ObjectiveCard({
   previousKeyResultScores = {},
 
   editing: globalEditing = false,
+
+  customScoreByKeyResultId = {},
 
 
   onKeyResultDraftChange,
@@ -252,6 +256,12 @@ export default function ObjectiveCard({
 
                       progress={
                         progress
+                      }
+
+                      customScore={
+                        Object.prototype.hasOwnProperty.call(customScoreByKeyResultId, keyResult.id)
+                          ? customScoreByKeyResultId[keyResult.id]
+                          : undefined
                       }
 
                       organizationId={

@@ -114,7 +114,7 @@ export async function updateRuntimeKeyResultProgress(
         ? Number.isFinite(currentValue)
         : typeof currentValue === "string" && currentValue.trim().length > 0;
 
-    if (!hasActualValue || !Number.isFinite(progress.score)) {
+    if (!hasActualValue || progress.score === null || !Number.isFinite(progress.score)) {
       continue;
     }
 
