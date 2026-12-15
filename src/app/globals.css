@@ -294,3 +294,309 @@
 .ce-runtime-theme [class*="border-[#b4c2d1]"] {
   border-color: var(--secondary) !important;
 }
+
+/* ============================================================
+   Kirkland & Redmond Runtime Theme
+   ------------------------------------------------------------
+   Applied only when RuntimePage resolves the K&R organization ID.
+   Keep this theme light, with charcoal accents and K&R yellow.
+   ============================================================ */
+.kr-runtime-theme {
+  color-scheme: light;
+  background: #cbd3dc;
+  color: #202020;
+  --background: #cbd3dc;
+  --foreground: #202020;
+  --card: #ffffff;
+  --card-foreground: #202020;
+  --popover: #ffffff;
+  --popover-foreground: #202020;
+  --primary: #ffde1a;
+  --primary-foreground: #202020;
+  --secondary: #b4c2d1;
+  --secondary-foreground: #202020;
+  --accent: #ffde1a;
+  --accent-foreground: #202020;
+  --muted: #e9f4f8;
+  --muted-foreground: #505860;
+  --border: #e2e5e9;
+  --input: #ffffff;
+  --ring: #ffde1a;
+}
+
+/* Main Runtime surfaces and navigation remain light. */
+.kr-runtime-theme nav[aria-label="Performance navigation"] {
+  overflow: hidden;
+  border-color: #dde1e5;
+  background: #ffffff;
+  color: #202020;
+}
+
+.kr-runtime-theme nav[aria-label="Performance navigation"] > div:first-child {
+  min-height: 78px;
+  border-color: #dde1e5;
+  background: #ffffff;
+  color: #202020;
+}
+
+.kr-runtime-theme nav[aria-label="Performance navigation"] > div:first-child > div:first-child {
+  align-self: stretch;
+  border-right-color: #dde1e5;
+  background: #ffffff;
+}
+
+.kr-runtime-theme nav[aria-label="Performance navigation"] a {
+  color: #303030;
+}
+
+.kr-runtime-theme nav[aria-label="Performance navigation"] a[aria-current="page"],
+.kr-runtime-theme nav[aria-label="Performance navigation"] a:not([aria-current="page"]):hover {
+  background: #ffde1a !important;
+  color: #202020 !important;
+}
+
+.kr-runtime-theme nav[aria-label="Performance navigation"] a[aria-current="page"] *,
+.kr-runtime-theme nav[aria-label="Performance navigation"] a:not([aria-current="page"]):hover * {
+  color: #202020 !important;
+}
+
+/* White cards stay white; gray workspace surfaces stay subtle. */
+.kr-runtime-theme .bg-white,
+.kr-runtime-theme [class*="bg-white/"] {
+  background-color: #ffffff;
+}
+
+.kr-runtime-theme .bg-background {
+  background-color: #f1f3f5;
+}
+
+.kr-runtime-theme .bg-card,
+.kr-runtime-theme .bg-popover {
+  background-color: #ffffff;
+}
+
+.kr-runtime-theme [class~="bg-slate-50"],
+.kr-runtime-theme [class~="bg-gray-50"],
+.kr-runtime-theme [class~="bg-slate-100"],
+.kr-runtime-theme [class~="bg-gray-100"] {
+  background-color: #f1f3f5;
+}
+
+.kr-runtime-theme .text-gray-900,
+.kr-runtime-theme .text-slate-900,
+.kr-runtime-theme .text-gray-800,
+.kr-runtime-theme .text-slate-800,
+.kr-runtime-theme .text-\[\#082550\] {
+  color: #202020;
+}
+
+.kr-runtime-theme .text-gray-600,
+.kr-runtime-theme .text-gray-500,
+.kr-runtime-theme .text-slate-600,
+.kr-runtime-theme .text-slate-500 {
+  color: #505860;
+}
+
+/* Legacy tenant brand surfaces become K&R yellow with black text. */
+.kr-runtime-theme [class*="bg-[#082550]"],
+.kr-runtime-theme [class*="bg-[#123969]"],
+.kr-runtime-theme [class*="bg-[#e26d5c]"],
+.kr-runtime-theme [class*="bg-[#E26D5C]"] {
+  background-color: #ffde1a !important;
+  color: #202020 !important;
+}
+
+.kr-runtime-theme [class*="bg-[#082550]"] *,
+.kr-runtime-theme [class*="bg-[#123969]"] *,
+.kr-runtime-theme [class*="bg-[#e26d5c]"] *,
+.kr-runtime-theme [class*="bg-[#E26D5C]"] * {
+  color: #202020 !important;
+}
+
+.kr-runtime-theme [class*="border-slate-200"],
+.kr-runtime-theme [class*="border-gray-200"],
+.kr-runtime-theme [class*="border-slate-300"],
+.kr-runtime-theme [class*="border-gray-300"] {
+  border-color: #dde1e5;
+}
+
+.kr-runtime-theme input,
+.kr-runtime-theme textarea,
+.kr-runtime-theme select {
+  border-color: #d5d9de;
+  background-color: #ffffff;
+  color: #202020;
+}
+
+.kr-runtime-theme input::placeholder,
+.kr-runtime-theme textarea::placeholder {
+  color: #777777;
+}
+
+/* Active and selected controls use black text on yellow for readability. */
+.kr-runtime-theme .bg-primary,
+.kr-runtime-theme [class~="bg-primary"],
+.kr-runtime-theme [data-state="active"],
+.kr-runtime-theme [aria-selected="true"],
+.kr-runtime-theme [aria-pressed="true"] {
+  color: #202020 !important;
+}
+
+.kr-runtime-theme .bg-primary *,
+.kr-runtime-theme [class~="bg-primary"] *,
+.kr-runtime-theme [data-state="active"] *,
+.kr-runtime-theme [aria-selected="true"] *,
+.kr-runtime-theme [aria-pressed="true"] * {
+  color: #202020 !important;
+}
+
+
+/* ============================================================
+   K&R readability and card-contrast refinement
+   ------------------------------------------------------------
+   Yellow is an accent only. Never use yellow for text.
+   Give bordered cards a slightly deeper gray than the workspace,
+   while keeping form controls and inner white content areas white.
+   K&R only: all selectors remain inside .kr-runtime-theme.
+   ============================================================ */
+.kr-runtime-theme {
+  --kr-workspace: #cbd3dc;
+  --kr-card: #ffffff;
+  --kr-card-strong: #ffffff;
+  --kr-content: #ffffff;
+  --kr-text: #202020;
+  --kr-text-secondary: #505860;
+  --kr-yellow: #ffde1a;
+}
+
+/* Keep cards and bordered content panels white; darken the workspace behind them. */
+.kr-runtime-theme .rounded-lg.border,
+.kr-runtime-theme .rounded-xl.border,
+.kr-runtime-theme .rounded-2xl.border,
+.kr-runtime-theme [class*="rounded-["].border {
+  background-color: var(--kr-card);
+  color: var(--kr-text);
+  border-color: #d7dde3;
+  box-shadow: 0 3px 12px rgba(32, 32, 32, 0.09);
+}
+
+.kr-runtime-theme,
+.kr-runtime-theme .bg-background,
+.kr-runtime-theme [class~="bg-slate-50"],
+.kr-runtime-theme [class~="bg-gray-50"],
+.kr-runtime-theme [class~="bg-slate-100"],
+.kr-runtime-theme [class~="bg-gray-100"] {
+  background-color: var(--kr-workspace);
+}
+
+/* Keep actual editable/content surfaces white for clarity. */
+.kr-runtime-theme input,
+.kr-runtime-theme textarea,
+.kr-runtime-theme select,
+.kr-runtime-theme [contenteditable="true"],
+.kr-runtime-theme .bg-white,
+.kr-runtime-theme [class~="bg-white"] {
+  background-color: var(--kr-content) !important;
+  color: var(--kr-text) !important;
+}
+
+/* Use dark, readable typography everywhere in K&R Runtime. */
+.kr-runtime-theme,
+.kr-runtime-theme h1,
+.kr-runtime-theme h2,
+.kr-runtime-theme h3,
+.kr-runtime-theme h4,
+.kr-runtime-theme label,
+.kr-runtime-theme th,
+.kr-runtime-theme td {
+  color: var(--kr-text);
+}
+
+.kr-runtime-theme .text-primary,
+.kr-runtime-theme .text-accent,
+.kr-runtime-theme [class*="text-yellow-"],
+.kr-runtime-theme [class*="text-amber-"],
+.kr-runtime-theme [class*="text-[#FFDE1A]"],
+.kr-runtime-theme [class*="text-[#ffde1a]"],
+.kr-runtime-theme [class*="text-[#FACC15]"],
+.kr-runtime-theme [class*="text-[#facc15]"],
+.kr-runtime-theme [class*="text-[#EAB308]"],
+.kr-runtime-theme [class*="text-[#eab308]"] {
+  color: var(--kr-text) !important;
+}
+
+.kr-runtime-theme .text-white,
+.kr-runtime-theme [class~="text-white"] {
+  color: var(--kr-text) !important;
+}
+
+.kr-runtime-theme .text-gray-600,
+.kr-runtime-theme .text-gray-500,
+.kr-runtime-theme .text-slate-600,
+.kr-runtime-theme .text-slate-500,
+.kr-runtime-theme .text-neutral-500,
+.kr-runtime-theme .text-neutral-600 {
+  color: var(--kr-text-secondary) !important;
+}
+
+/* Yellow remains a background/highlight, always with dark foreground. */
+.kr-runtime-theme [class*="bg-[#FFDE1A]"],
+.kr-runtime-theme [class*="bg-[#ffde1a]"],
+.kr-runtime-theme [class*="bg-yellow-"],
+.kr-runtime-theme [class*="bg-amber-"] {
+  color: var(--kr-text) !important;
+}
+
+.kr-runtime-theme [class*="bg-[#FFDE1A]"] *,
+.kr-runtime-theme [class*="bg-[#ffde1a]"] *,
+.kr-runtime-theme [class*="bg-yellow-"] *,
+.kr-runtime-theme [class*="bg-amber-"] * {
+  color: var(--kr-text) !important;
+}
+
+
+/* ============================================================
+   K&R floating Objective cards
+   K&R charcoal surfaces with no visible outer borders.
+   These selectors are activated only by ObjectiveCard for K&R.
+   ============================================================ */
+.kr-runtime-theme .kr-objective-card {
+  background: #303030 !important;
+  border: 0 !important;
+  box-shadow: 0 8px 20px rgba(48, 48, 48, 0.20) !important;
+}
+
+.kr-runtime-theme .kr-objective-header {
+  background: #303030 !important;
+  border: 0 !important;
+  color: #ffffff !important;
+}
+
+.kr-runtime-theme .kr-objective-header .kr-objective-label {
+  color: rgba(255, 255, 255, 0.82) !important;
+}
+
+.kr-runtime-theme .kr-objective-header h3,
+.kr-runtime-theme .kr-objective-header p {
+  color: #ffffff !important;
+}
+
+.kr-runtime-theme .kr-objective-kr-heading {
+  background: #f4e8a6 !important;
+  border: 0 !important;
+  color: #272d2c !important;
+}
+
+.kr-runtime-theme .kr-objective-kr-heading * {
+  color: #272d2c !important;
+}
+
+.kr-runtime-theme .kr-objective-rows {
+  background: #303030 !important;
+}
+
+.kr-runtime-theme .kr-objective-key-result {
+  background: #ffffff !important;
+  border: 0 !important;
+  box-shadow: 0 3px 10px rgba(48, 48, 48, 0.12) !important;
+}

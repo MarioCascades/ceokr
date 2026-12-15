@@ -1105,6 +1105,8 @@ export default function PerformanceSheet({
 
                 }
 
+                organizationId={organizationId}
+
               />
 
             )}

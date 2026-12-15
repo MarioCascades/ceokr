@@ -4,6 +4,7 @@ import type {
 
 interface RuntimeOverviewProps {
   dashboard: DashboardData;
+  organizationId: string;
 }
 
 function formatPercent(
@@ -39,7 +40,10 @@ function getBarWidth(
 
 export default function RuntimeOverview({
   dashboard,
+  organizationId,
 }: RuntimeOverviewProps) {
+  const isKROrganization =
+    organizationId === "717ac467-67e6-40e6-b6e8-16da9c3270c6";
 
   const statusMaximum =
     Math.max(
@@ -62,10 +66,10 @@ export default function RuntimeOverview({
   return (
     <section
       id="dashboard"
-      className="
+      className={`
         scroll-mt-6
-        space-y-7
-      "
+        ${isKROrganization ? "space-y-5 [&_.text-muted-foreground]:!text-[#202020] [&_.text-primary]:!text-[#202020] [&_.text-foreground]:!text-[#202020]" : "space-y-7"}
+      `}
     >
 
       {/* ==================================================
@@ -82,9 +86,9 @@ export default function RuntimeOverview({
           bg-card
           px-6
           py-7
+          md:py-8
           shadow-[0_10px_35px_rgba(8,37,80,0.06)]
           md:px-8
-          md:py-8
         "
       >
 
@@ -477,8 +481,8 @@ export default function RuntimeOverview({
             border-border/80
             bg-card
             p-6
-            shadow-[0_8px_30px_rgba(8,37,80,0.05)]
             md:p-7
+            shadow-[0_8px_30px_rgba(8,37,80,0.05)]
           "
         >
 
@@ -609,8 +613,8 @@ export default function RuntimeOverview({
             border-border/80
             bg-card
             p-6
-            shadow-[0_8px_30px_rgba(8,37,80,0.05)]
             md:p-7
+            shadow-[0_8px_30px_rgba(8,37,80,0.05)]
           "
         >
 

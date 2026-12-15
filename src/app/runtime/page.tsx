@@ -622,6 +622,13 @@ export default async function RuntimePage({
 
 
 
+  const isKROrganization =
+    organization.id === "717ac467-67e6-40e6-b6e8-16da9c3270c6";
+
+  const runtimeThemeClassName = isKROrganization
+    ? "ce-runtime-theme kr-runtime-theme"
+    : "ce-runtime-theme";
+
   /* ========================================================
 
      Admin Return Navigation Permission
@@ -677,15 +684,13 @@ export default async function RuntimePage({
 
 
 
-  const runtimePrimaryColor =
+  const runtimePrimaryColor = isKROrganization
+    ? "#FFDE1A"
+    : organization.primary_color || "#082550";
 
-    organization.primary_color || "#082550";
-
-
-
-  const runtimeAccentColor =
-
-    organization.secondary_color || "#E26D5C";
+  const runtimeAccentColor = isKROrganization
+    ? "#FFDE1A"
+    : organization.secondary_color || "#E26D5C";
 
 
 
@@ -699,11 +704,36 @@ export default async function RuntimePage({
 
     "--color-accent": runtimeAccentColor,
 
-    "--primary-foreground": "#FFFFFF",
+    "--primary-foreground": isKROrganization ? "#202020" : "#FFFFFF",
 
-    "--accent-foreground": "#FFFFFF",
+    "--accent-foreground": isKROrganization ? "#202020" : "#FFFFFF",
 
     "--ring": runtimePrimaryColor,
+
+    ...(isKROrganization
+      ? {
+          "--background": "#202020",
+          "--foreground": "#FFFFFF",
+          "--card": "#333333",
+          "--card-foreground": "#FFFFFF",
+          "--popover": "#333333",
+          "--popover-foreground": "#FFFFFF",
+          "--secondary": "#444444",
+          "--secondary-foreground": "#FFFFFF",
+          "--muted": "#3A3A3A",
+          "--muted-foreground": "#CCCCCC",
+          "--border": "#4A4A4A",
+          "--input": "#555555",
+          "--sidebar": "#202020",
+          "--sidebar-foreground": "#FFFFFF",
+          "--sidebar-primary": "#FFDE1A",
+          "--sidebar-primary-foreground": "#202020",
+          "--sidebar-accent": "#333333",
+          "--sidebar-accent-foreground": "#FFFFFF",
+          "--sidebar-border": "#4A4A4A",
+          "--sidebar-ring": "#FFDE1A",
+        }
+      : {}),
 
   } as CSSProperties;
 
@@ -870,6 +900,10 @@ export default async function RuntimePage({
   const runtimeNavigationProps = {
 
     organizationId: organization.id,
+
+    organizationLogoUrl: isKROrganization
+      ? "/logos/kirkland-redmond.webp"
+      : undefined,
 
     members: performanceMembers,
 
@@ -1082,7 +1116,7 @@ export default async function RuntimePage({
 
           style={runtimeBrandStyle}
 
-          className="ce-runtime-theme mx-auto min-h-screen w-full max-w-5xl px-4 py-8 sm:px-6 lg:px-8"
+          className={`${runtimeThemeClassName} mx-auto min-h-screen w-full max-w-5xl px-4 py-8 sm:px-6 lg:px-8`}
 
         >
 
@@ -1303,9 +1337,9 @@ export default async function RuntimePage({
 
           style={runtimeBrandStyle}
 
-          className="
+          className={`
 
-            ce-runtime-theme
+            ${runtimeThemeClassName}
 
             mx-auto
 
@@ -1327,7 +1361,7 @@ export default async function RuntimePage({
 
             xl:px-10
 
-          "
+          `}
 
         >
 
@@ -1843,7 +1877,7 @@ export default async function RuntimePage({
 
           style={runtimeBrandStyle}
 
-          className="ce-runtime-theme min-h-screen w-full bg-[#E3E5E8]"
+          className={`${runtimeThemeClassName} min-h-screen w-full bg-[#E3E5E8]`}
 
         >
 
@@ -1966,9 +2000,9 @@ export default async function RuntimePage({
 
         style={runtimeBrandStyle}
 
-        className="
+        className={`
 
-          ce-runtime-theme
+          ${runtimeThemeClassName}
 
           mx-auto
 
@@ -1990,7 +2024,7 @@ export default async function RuntimePage({
 
           xl:px-10
 
-        "
+        `}
 
       >
 
@@ -2506,7 +2540,7 @@ export default async function RuntimePage({
 
     if (!sharedExecution) {
       return (
-        <main style={runtimeBrandStyle} className="ce-runtime-theme min-h-screen bg-background">
+        <main style={runtimeBrandStyle} className={`${runtimeThemeClassName} min-h-screen bg-background`}>
           <OrgAdminReturnBar
             organizationId={organization.id}
             visible={canReturnToOrgAdmin}
@@ -2531,7 +2565,7 @@ export default async function RuntimePage({
     }
 
     return (
-      <div style={runtimeBrandStyle} className="ce-runtime-theme min-h-screen">
+      <div style={runtimeBrandStyle} className={`${runtimeThemeClassName} min-h-screen`}>
         <OrgAdminReturnBar
           organizationId={organization.id}
           visible={canReturnToOrgAdmin}
@@ -2583,17 +2617,17 @@ export default async function RuntimePage({
 
         style={runtimeBrandStyle}
 
-        className="
+        className={`
 
-          ce-runtime-theme
+          ${runtimeThemeClassName}
 
-          mx-auto
+          min-h-screen
 
           w-full
 
-          max-w-[1500px]
+          ${isKROrganization ? "max-w-none bg-[#303030]" : "mx-auto max-w-[1500px]"}
 
-          space-y-8
+          space-y-6
 
           px-4
 
@@ -2605,7 +2639,7 @@ export default async function RuntimePage({
 
           xl:px-10
 
-        "
+        `}
 
       >
 
@@ -2624,7 +2658,7 @@ export default async function RuntimePage({
 
 
 
-        <RuntimeOverview dashboard={dashboard} />
+        <RuntimeOverview dashboard={dashboard} organizationId={organization.id} />
 
       </main>
 
@@ -2664,7 +2698,7 @@ export default async function RuntimePage({
 
         style={runtimeBrandStyle}
 
-        className="ce-runtime-theme min-h-screen bg-background"
+        className={`${runtimeThemeClassName} min-h-screen bg-background`}
 
       >
 
@@ -2739,15 +2773,15 @@ export default async function RuntimePage({
 
         style={runtimeBrandStyle}
 
-        className="
+        className={`
 
-          ce-runtime-theme
+          ${runtimeThemeClassName}
 
           min-h-screen
 
           bg-background
 
-        "
+        `}
 
       >
 
@@ -2864,7 +2898,7 @@ export default async function RuntimePage({
 
       style={runtimeBrandStyle}
 
-      className="ce-runtime-theme min-h-screen"
+      className={`${runtimeThemeClassName} min-h-screen`}
 
     >
 

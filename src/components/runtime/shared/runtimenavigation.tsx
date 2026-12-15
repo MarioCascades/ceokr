@@ -23,6 +23,7 @@ interface RuntimeSharedIdentityTab {
 
 interface RuntimeNavigationProps {
   organizationId: string;
+  organizationLogoUrl?: string | null;
   members: UserManagementRecord[];
   selectedSubjectId?: string;
   selectedSharedIdentityKey?: RuntimeSharedIdentityTab["identityKey"];
@@ -251,6 +252,7 @@ function buildRuntimeHref(
 
 export default function RuntimeNavigation({
   organizationId,
+  organizationLogoUrl,
   members,
   selectedSubjectId,
   selectedSharedIdentityKey,
@@ -663,25 +665,35 @@ export default function RuntimeNavigation({
 
         <div
           className="
-            hidden
+            flex
+            min-w-[190px]
             items-center
             border-r
             border-border
-            pr-3
+            bg-white
+            px-3
+            py-1
+            pr-4
             md:mr-1
-            md:flex
           "
         >
           <Image
-            src="/logos/headwaterswhite.png"
-            alt="Headwaters"
-            width={180}
-            height={60}
+            src={organizationLogoUrl || "/logos/headwaterswhite.png"}
+            alt={organizationLogoUrl ? "Kirkland & Redmond Orthodontics" : "Headwaters"}
+            width={organizationLogoUrl ? 212 : 180}
+            height={organizationLogoUrl ? 52 : 60}
             priority
-            className="
+            className={`
               max-w-[300px]
               object-contain
-            "
+              ${
+                organizationId === "717ac467-67e6-40e6-b6e8-16da9c3270c6" &&
+                !selectedSubjectId &&
+                !selectedRuntimeTab
+                  ? "max-h-[47px]"
+                  : "max-h-[52px]"
+              }
+            `}
           />
         </div>
 

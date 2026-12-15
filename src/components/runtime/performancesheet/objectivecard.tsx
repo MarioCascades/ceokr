@@ -131,27 +131,47 @@ export default function ObjectiveCard({
 
   return (
 
-    <section className="overflow-hidden rounded-2xl border-2 bg-card shadow-sm">
+    <section className={`overflow-hidden rounded-2xl ${
+      organizationId === "717ac467-67e6-40e6-b6e8-16da9c3270c6"
+        ? "kr-objective-card border-0 bg-[#303030] shadow-lg"
+        : "border-2 bg-card shadow-sm"
+    }`}>
 
       {/* ====================================================
           Objective Header
       ==================================================== */}
 
-      <div className="flex flex-col gap-4 border-b-2 bg-gray-50 px-5 py-4 md:flex-row md:items-center md:justify-between">
+      <div className={`flex flex-col gap-4 px-5 py-4 md:flex-row md:items-center md:justify-between ${
+        organizationId === "717ac467-67e6-40e6-b6e8-16da9c3270c6"
+          ? "kr-objective-header bg-[#303030]"
+          : "border-b-2 bg-gray-50"
+      }`}>
 
         <div className="min-w-0">
 
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+          <p className={`text-xs font-semibold uppercase tracking-[0.18em] ${
+            organizationId === "717ac467-67e6-40e6-b6e8-16da9c3270c6"
+              ? "kr-objective-label text-gray-200"
+              : "text-muted-foreground"
+          }`}>
             Objective
           </p>
 
-          <h3 className="mt-1 text-xl font-semibold tracking-tight">
+          <h3 className={`mt-1 text-xl font-semibold tracking-tight ${
+            organizationId === "717ac467-67e6-40e6-b6e8-16da9c3270c6"
+              ? "text-white"
+              : ""
+          }`}>
             {objective.title}
           </h3>
 
           {objective.description && (
 
-            <p className="mt-1 max-w-4xl text-sm leading-5 text-muted-foreground">
+            <p className={`mt-1 max-w-4xl text-sm leading-5 ${
+              organizationId === "717ac467-67e6-40e6-b6e8-16da9c3270c6"
+                ? "text-gray-200"
+                : "text-muted-foreground"
+            }`}>
               {objective.description}
             </p>
 
@@ -166,7 +186,11 @@ export default function ObjectiveCard({
           Key Result Column Headers
       ==================================================== */}
 
-      <div className="hidden border-b-2 bg-gray-200 px-4 py-3 lg:grid lg:grid-cols-[minmax(220px,2fr)_120px_120px_120px_110px_minmax(260px,1.5fr)] lg:items-center lg:gap-3">
+      <div className={`hidden px-4 py-3 lg:grid lg:grid-cols-[minmax(220px,2fr)_120px_120px_120px_110px_minmax(260px,1.5fr)] lg:items-center lg:gap-3 ${
+        organizationId === "717ac467-67e6-40e6-b6e8-16da9c3270c6"
+          ? "kr-objective-kr-heading"
+          : "border-b-2 bg-gray-200"
+      }`}>
 
         <div className="text-xs font-bold uppercase tracking-wide text-gray-700">
           Key Result
@@ -198,7 +222,11 @@ export default function ObjectiveCard({
           Key Results
       ==================================================== */}
 
-      <div className="bg-gray-100 p-3">
+      <div className={`p-3 ${
+        organizationId === "717ac467-67e6-40e6-b6e8-16da9c3270c6"
+          ? "kr-objective-rows bg-[#303030]"
+          : "bg-gray-100"
+      }`}>
 
         {objective.keyResults.length === 0 ? (
 
@@ -245,7 +273,11 @@ export default function ObjectiveCard({
                     key={
                       keyResult.id
                     }
-                    className="rounded-lg border-2 border-gray-300 bg-white"
+                    className={`rounded-lg bg-white shadow-sm ${
+                      organizationId === "717ac467-67e6-40e6-b6e8-16da9c3270c6"
+                        ? "kr-objective-key-result border-0"
+                        : "border-2 border-gray-300"
+                    }`}
                   >
 
                     <KeyResultRow
