@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
 
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 
 
 
@@ -31,6 +31,9 @@ import {
   hasPermission,
   requirePlatformSuperAdmin,
 } from "@/lib/auth/authorization";
+
+import { getCurrentServerUser } from "@/lib/auth/currentserveruser";
+import { getAuthorizationContext } from "@/lib/auth/authorizationcontext";
 
 import { loadRuntimeExecution } from "@/lib/runtime/runtimeexecution";
 import { loadRetainSharedRuntimeExecution } from "@/lib/runtime/retainsharedruntimeexecution";
@@ -587,6 +590,23 @@ export default async function RuntimePage({
   }
 
 
+
+  // Require an authenticated application user and authorization
+  // for this organization before loading any tenant-specific data.
+  const currentUser = await getCurrentServerUser();
+
+  if (!currentUser) {
+    redirect("/login");
+  }
+
+  const authorizationContext =
+    await getAuthorizationContext(organizationId);
+
+  if (!authorizationContext) {
+    // Avoid disclosing whether an organization exists to an
+    // authenticated user who is not a member of that organization.
+    notFound();
+  }
 
   const organization = await getOrganization(organizationId);
 

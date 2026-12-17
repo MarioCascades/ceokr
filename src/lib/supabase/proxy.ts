@@ -36,7 +36,26 @@ export async function updateSession(request: NextRequest) {
     }
   );
 
-  await supabase.auth.getClaims();
+  const { data, error } = await supabase.auth.getClaims();
+
+  const isRuntimeRoute =
+    request.nextUrl.pathname === "/runtime" ||
+    request.nextUrl.pathname.startsWith("/runtime/");
+
+  if (isRuntimeRoute && (error || !data?.claims)) {
+    const loginUrl = request.nextUrl.clone();
+    loginUrl.pathname = "/login";
+    loginUrl.search = "";
+
+    const redirectResponse = NextResponse.redirect(loginUrl);
+
+    // Preserve Supabase cookie updates made while validating the request.
+    for (const cookie of supabaseResponse.cookies.getAll()) {
+      redirectResponse.cookies.set(cookie);
+    }
+
+    return redirectResponse;
+  }
 
   return supabaseResponse;
 }
