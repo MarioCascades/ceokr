@@ -2609,6 +2609,7 @@ export default async function RuntimePage({
           sharedIdentities={retainSharedIdentities}
           members={performanceMembers}
           previousKeyResultValues={sharedExecution.previousKeyResultValues}
+          previousKeyResultScores={sharedExecution.previousKeyResultScores}
           performanceMonths={sharedExecution.performanceMonths}
           operationalTables={operationalTables}
           navigationTabs={savedNavigationTabs}

@@ -4,6 +4,8 @@ import {
 
   useCallback,
 
+  useRef,
+
   useState,
 
 } from "react";
@@ -73,6 +75,12 @@ import type {
   RetainSharedPerformanceIdentityKey,
 
 } from "@/services/retainsharedperformanceauthorization";
+
+import {
+  calculateRetainSharedKeyResults,
+  type RetainSharedCalculationResult,
+  type RetainCalculationValueMap,
+} from "@/lib/runtime/retainsharedcalculations";
 
 import ObjectiveCard from "./objectivecard";
 
@@ -201,6 +209,7 @@ interface PerformanceSheetProps {
     string | number
 
   >;
+  previousKeyResultScores?: Record<string, number>;
 
   organizationId: string;
 
@@ -325,6 +334,74 @@ function parseKirklandActual(value: number | string | undefined): number | null 
   return Number.isFinite(parsed) ? parsed : null;
 }
 
+function buildRetainCalculation(
+  identityId: string,
+  performanceMonth: string,
+  objectives: RuntimePerformanceObjective[],
+  progressRecords: KeyResultProgress[],
+  previousKeyResultValues: Record<string, string | number>,
+  previousKeyResultScores: Record<string, number>,
+  drafts?: Record<string, RuntimePerformanceKeyResultDraft>
+): RetainSharedCalculationResult {
+  const currentValues: RetainCalculationValueMap = {};
+  const currentTargets: RetainCalculationValueMap = {};
+  const progressByRuntimeKeyResultId = new Map(
+    progressRecords.map((progress) => [progress.performanceInstanceKeyResultId, progress])
+  );
+
+  for (const objective of objectives) {
+    for (const keyResult of objective.keyResults) {
+      const sourceId = keyResult.sourceKeyResultId;
+      if (!sourceId) continue;
+
+      const progress = progressByRuntimeKeyResultId.get(keyResult.id);
+      const draft = progress ? drafts?.[progress.id] : undefined;
+      const target = draft?.target ?? keyResult.target;
+      const currentValue = draft?.currentValue ?? progress?.currentValue;
+
+      if (typeof target === "string" || typeof target === "number") currentTargets[sourceId] = target;
+      if (typeof currentValue === "string" || typeof currentValue === "number") currentValues[sourceId] = currentValue;
+    }
+  }
+
+  return calculateRetainSharedKeyResults({
+    identityId,
+    performanceMonth,
+    currentValues,
+    currentTargets,
+    previousValues: previousKeyResultValues,
+    previousScores: previousKeyResultScores,
+  });
+}
+
+function applyRetainCalculation(
+  objectives: RuntimePerformanceObjective[],
+  progressRecords: KeyResultProgress[],
+  calculated: RetainSharedCalculationResult
+): { objectives: RuntimePerformanceObjective[]; progress: KeyResultProgress[] } {
+  const sourceIdByRuntimeKeyResultId = new Map<string, string>();
+  const calculatedObjectives = objectives.map((objective) => ({
+    ...objective,
+    keyResults: objective.keyResults.map((keyResult) => {
+      const sourceId = keyResult.sourceKeyResultId;
+      if (!sourceId) return keyResult;
+      sourceIdByRuntimeKeyResultId.set(keyResult.id, sourceId);
+      const targetOverride = calculated.targetOverrides[sourceId];
+      return targetOverride === undefined ? keyResult : { ...keyResult, target: targetOverride };
+    }),
+  }));
+
+  const calculatedProgress = progressRecords.map((progress) => {
+    const sourceId = progress.performanceInstanceKeyResultId
+      ? sourceIdByRuntimeKeyResultId.get(progress.performanceInstanceKeyResultId)
+      : undefined;
+    const currentValueOverride = sourceId ? calculated.currentValueOverrides[sourceId] : undefined;
+    return currentValueOverride === undefined ? progress : { ...progress, currentValue: currentValueOverride };
+  });
+
+  return { objectives: calculatedObjectives, progress: calculatedProgress };
+}
+
 export default function PerformanceSheet({
 
   document,
@@ -334,6 +411,7 @@ export default function PerformanceSheet({
   keyResultProgress,
 
   previousKeyResultValues,
+  previousKeyResultScores = {},
 
   organizationId,
 
@@ -370,6 +448,23 @@ export default function PerformanceSheet({
   stickyReturnBarVisible = false,
 
 }: PerformanceSheetProps) {
+  const initialRetainCalculation =
+    executionMode === "shared_identity" && sharedIdentity
+      ? buildRetainCalculation(
+          sharedIdentity.id,
+          performanceInstance.performanceMonth,
+          initialObjectives,
+          keyResultProgress,
+          previousKeyResultValues,
+          previousKeyResultScores
+        )
+      : { targetOverrides: {}, currentValueOverrides: {}, previousValueOverrides: {} };
+
+  const initialRetainData = applyRetainCalculation(
+    initialObjectives,
+    keyResultProgress,
+    initialRetainCalculation
+  );
 
   /* ========================================================
 
@@ -429,8 +524,6 @@ export default function PerformanceSheet({
 
      Runtime Objectives
   ======================================================== */
-
-  const objectives = initialObjectives;
 
   /* ========================================================
 
@@ -502,7 +595,7 @@ export default function PerformanceSheet({
 
       const progress
 
-      of keyResultProgress
+      of initialRetainData.progress
 
     ) {
 
@@ -532,7 +625,7 @@ export default function PerformanceSheet({
 
       const runtimeKeyResult =
 
-        initialObjectives
+        initialRetainData.objectives
 
           .flatMap(
 
@@ -596,6 +689,8 @@ export default function PerformanceSheet({
 
   });
 
+  const keyResultDraftsRef = useRef(keyResultDrafts);
+
   /* ========================================================
 
      Employee Comments Draft
@@ -614,6 +709,33 @@ export default function PerformanceSheet({
     ""
 
   );
+
+  const liveRetainCalculation =
+    executionMode === "shared_identity" && sharedIdentity
+      ? buildRetainCalculation(
+          sharedIdentity.id,
+          performanceInstance.performanceMonth,
+          initialObjectives,
+          keyResultProgress,
+          previousKeyResultValues,
+          previousKeyResultScores,
+          keyResultDrafts
+        )
+      : initialRetainCalculation;
+
+  const liveRetainData = applyRetainCalculation(
+    initialObjectives,
+    keyResultProgress,
+    liveRetainCalculation
+  );
+  const objectives = liveRetainData.objectives;
+  const runtimeKeyResultProgress = liveRetainData.progress;
+  const runtimePreviousKeyResultValues = {
+    ...previousKeyResultValues,
+    ...(executionMode === "shared_identity"
+      ? liveRetainCalculation.previousValueOverrides
+      : {}),
+  };
 
   const isAlissaKirklandDecember2026 =
     organizationId === KR_CUSTOM_ORGANIZATION_ID &&
@@ -703,31 +825,30 @@ export default function PerformanceSheet({
 
       ) => {
 
-        setKeyResultDrafts(
+        const existing = keyResultDraftsRef.current[draft.progressId];
 
-          (current) => ({
+        const isUnchanged =
+          existing !== undefined &&
+          existing.keyResultId === draft.keyResultId &&
+          existing.progressId === draft.progressId &&
+          Object.is(existing.target, draft.target) &&
+          Object.is(existing.currentValue, draft.currentValue) &&
+          Object.is(existing.score, draft.score) &&
+          existing.employeeComment === draft.employeeComment &&
+          existing.managerComment === draft.managerComment;
 
-            ...current,
+        if (isUnchanged) {
+          return;
+        }
 
-            [draft.progressId]:
+        keyResultDraftsRef.current = {
+          ...keyResultDraftsRef.current,
+          [draft.progressId]: draft,
+        };
 
-              draft,
-
-          })
-
-        );
-
-        setSaveSuccessful(
-
-          false
-
-        );
-
-        setSaveError(
-
-          null
-
-        );
+        setKeyResultDrafts(keyResultDraftsRef.current);
+        setSaveSuccessful(false);
+        setSaveError(null);
 
       },
 
@@ -1477,7 +1598,7 @@ export default function PerformanceSheet({
 
                 keyResultProgress={
 
-                  keyResultProgress
+                  runtimeKeyResultProgress
 
                 }
 
@@ -1507,7 +1628,12 @@ export default function PerformanceSheet({
 
                 previousKeyResultValues={
 
-                  previousKeyResultValues
+                  runtimePreviousKeyResultValues
+
+                }
+                previousKeyResultScores={
+
+                  previousKeyResultScores
 
                 }
 

@@ -15,6 +15,14 @@ import type {
 import { supabaseAdmin } from "@/lib/supabase/admin";
 
 import {
+  calculateRetainSharedKeyResults,
+} from "@/lib/runtime/retainsharedcalculations";
+
+import {
+  calculateRuntimeKeyResultScore,
+} from "@/lib/runtime/keyresultscoring";
+
+import {
   loadRetainSharedPerformanceIdentity,
 } from "@/services/retainsharedperformanceidentityservice";
 
@@ -50,6 +58,8 @@ interface PerformanceInstanceKeyResultRecord {
   target: unknown;
   weight: number | null;
   scoring_method: string | null;
+  scoring_direction: string | null;
+  source_key_result_id: string | null;
 }
 
 interface KeyResultProgressRecord {
@@ -129,6 +139,31 @@ function throwDatabaseError(
   }
 }
 
+function getPreviousPerformanceMonth(performanceMonth: string): string {
+  const match = /^(\d{4})-(\d{2})(?:-(\d{2}))?$/.exec(performanceMonth.trim());
+  if (!match) {
+    throw new Error("The RETAIN Performance Instance has an invalid performance month.");
+  }
+
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  if (month < 1 || month > 12) {
+    throw new Error("The RETAIN Performance Instance has an invalid performance month.");
+  }
+
+  const previous = new Date(Date.UTC(year, month - 2, 1));
+  return `${previous.getUTCFullYear().toString().padStart(4, "0")}-${(previous.getUTCMonth() + 1)
+    .toString()
+    .padStart(2, "0")}-01`;
+}
+
+function isUsableCalculationValue(value: unknown): value is string | number {
+  return (
+    (typeof value === "string" && value.trim().length > 0) ||
+    (typeof value === "number" && Number.isFinite(value))
+  );
+}
+
 /**
  * Saves a RETAIN shared identity Runtime sheet.
  *
@@ -191,7 +226,7 @@ export async function saveRetainSharedPerformanceSheet(
   const [keyResultsResult, progressResult] = await Promise.all([
     supabaseAdmin
       .from("performance_instance_key_results")
-      .select("id, performance_instance_id, title, target, weight, scoring_method")
+      .select("id, performance_instance_id, source_key_result_id, title, target, weight, scoring_method, scoring_direction")
       .eq("performance_instance_id", performanceInstance.id),
     supabaseAdmin
       .from("key_result_progress")
@@ -222,6 +257,29 @@ export async function saveRetainSharedPerformanceSheet(
   );
 
   const seenProgressIds = new Set<string>();
+  const submittedDrafts = new Map<string, (typeof input.keyResults)[number]>();
+
+  // Validate every submitted draft and build the complete current-month input
+  // maps before writing anything. Formula inputs use submitted actuals/targets
+  // where present and persisted snapshot values for omitted rows.
+  const currentValues: Record<string, string | number> = {};
+  const currentTargets: Record<string, string | number> = {};
+
+  for (const keyResult of keyResultRecords) {
+    if (keyResult.source_key_result_id && isUsableCalculationValue(keyResult.target)) {
+      currentTargets[keyResult.source_key_result_id] = keyResult.target;
+    }
+  }
+
+  for (const progress of progressRecords) {
+    const runtimeKeyResultId = progress.performance_instance_key_result_id;
+    if (!runtimeKeyResultId) continue;
+    const keyResult = keyResultMap.get(runtimeKeyResultId);
+    if (!keyResult?.source_key_result_id) continue;
+    if (isUsableCalculationValue(progress.current_value)) {
+      currentValues[keyResult.source_key_result_id] = progress.current_value;
+    }
+  }
 
   for (const draft of input.keyResults) {
     if (seenProgressIds.has(draft.progressId)) {
@@ -254,28 +312,179 @@ export async function saveRetainSharedPerformanceSheet(
       throw new Error(`Key Result "${keyResult.title}" must have a score between 0 and 100.`);
     }
 
-    const targetUpdate = await supabaseAdmin
-      .from("performance_instance_key_results")
-      .update({ target: draft.target })
-      .eq("id", runtimeKeyResultId)
-      .eq("performance_instance_id", performanceInstance.id)
-      .select("id")
-      .maybeSingle();
+    submittedDrafts.set(progress.id, draft);
+
+    if (keyResult.source_key_result_id) {
+      if (isUsableCalculationValue(draft.currentValue)) {
+        currentValues[keyResult.source_key_result_id] = draft.currentValue;
+      } else {
+        delete currentValues[keyResult.source_key_result_id];
+      }
+
+      if (isUsableCalculationValue(draft.target)) {
+        currentTargets[keyResult.source_key_result_id] = draft.target;
+      } else {
+        delete currentTargets[keyResult.source_key_result_id];
+      }
+    }
+  }
+
+  // Load the immediately preceding month for the same RETAIN shared identity.
+  // No fallback is invented when that month's instance or values are absent.
+  const previousMonth = getPreviousPerformanceMonth(performanceInstance.performanceMonth);
+  const previousInstanceResult = await supabaseAdmin
+    .from("performance_instances")
+    .select("id")
+    .eq("organization_id", organizationId)
+    .eq("performance_identity_id", identityId)
+    .eq("performance_month", previousMonth)
+    .is("member_id", null)
+    .is("assignment_id", null)
+    .maybeSingle();
+
+  throwDatabaseError(
+    "Failed to load the previous RETAIN shared Performance Instance",
+    previousInstanceResult.error
+  );
+
+  const previousValues: Record<string, string | number> = {};
+  const previousScores: Record<string, number> = {};
+
+  if (previousInstanceResult.data?.id) {
+    const previousInstanceId = previousInstanceResult.data.id as string;
+    const [previousKeyResultsResult, previousProgressResult] = await Promise.all([
+      supabaseAdmin
+        .from("performance_instance_key_results")
+        .select("id, source_key_result_id")
+        .eq("performance_instance_id", previousInstanceId),
+      supabaseAdmin
+        .from("key_result_progress")
+        .select("performance_instance_key_result_id, current_value, score")
+        .eq("performance_instance_id", previousInstanceId),
+    ]);
 
     throwDatabaseError(
-      `Failed to save the target for Key Result "${keyResult.title}"`,
-      targetUpdate.error
+      "Failed to load previous RETAIN Runtime Key Results",
+      previousKeyResultsResult.error
+    );
+    throwDatabaseError(
+      "Failed to load previous RETAIN Runtime progress",
+      previousProgressResult.error
     );
 
-    if (!targetUpdate.data) {
-      throw new Error(`Key Result "${keyResult.title}" could not be updated.`);
+    const previousSourceIdsByRuntimeId = new Map<string, string>();
+    for (const record of previousKeyResultsResult.data ?? []) {
+      const sourceId = (record as { id: string; source_key_result_id: string | null }).source_key_result_id;
+      if (sourceId) {
+        previousSourceIdsByRuntimeId.set(
+          (record as { id: string }).id,
+          sourceId
+        );
+      }
+    }
+
+    for (const record of previousProgressResult.data ?? []) {
+      const previousRecord = record as {
+        performance_instance_key_result_id: string | null;
+        current_value: unknown;
+        score: number | null;
+      };
+      const sourceId = previousRecord.performance_instance_key_result_id
+        ? previousSourceIdsByRuntimeId.get(previousRecord.performance_instance_key_result_id)
+        : undefined;
+      if (!sourceId) continue;
+
+      if (isUsableCalculationValue(previousRecord.current_value)) {
+        previousValues[sourceId] = previousRecord.current_value;
+      }
+      if (typeof previousRecord.score === "number" && Number.isFinite(previousRecord.score)) {
+        previousScores[sourceId] = previousRecord.score;
+      }
+    }
+  }
+
+  const calculations = calculateRetainSharedKeyResults({
+    identityId,
+    performanceMonth: performanceInstance.performanceMonth,
+    currentValues,
+    currentTargets,
+    previousValues,
+    previousScores,
+  });
+
+  // Persist the submitted drafts, replacing formula-controlled fields with
+  // server-calculated values. Source RETAIN definitions are never modified.
+  for (const [progressId, draft] of submittedDrafts) {
+    const progress = progressMap.get(progressId)!;
+    const runtimeKeyResultId = progress.performance_instance_key_result_id!;
+    const keyResult = keyResultMap.get(runtimeKeyResultId)!;
+    const sourceKeyResultId = keyResult.source_key_result_id ?? undefined;
+
+    const targetOverride = sourceKeyResultId
+      ? calculations.targetOverrides[sourceKeyResultId]
+      : undefined;
+    const currentValueOverride = sourceKeyResultId
+      ? calculations.currentValueOverrides[sourceKeyResultId]
+      : undefined;
+
+    const effectiveTarget = targetOverride ?? draft.target;
+    const effectiveCurrentValue = currentValueOverride ?? draft.currentValue;
+    const isFormulaControlled =
+      targetOverride !== undefined || currentValueOverride !== undefined;
+
+    const hasCurrentValue = isUsableCalculationValue(effectiveCurrentValue);
+    const effectiveScore =
+      keyResult.scoring_method === "display_only"
+        ? 0
+        : isFormulaControlled && hasCurrentValue
+          ? calculateRuntimeKeyResultScore(
+              effectiveCurrentValue,
+              typeof effectiveTarget === "string" || typeof effectiveTarget === "number"
+                ? effectiveTarget
+                : "",
+              (keyResult.scoring_method ?? undefined) as
+                | "percent_into_period"
+                | "percentage_of_target"
+                | "display_only"
+                | undefined,
+              performanceInstance.performanceMonth,
+              (keyResult.scoring_direction ?? "higher_is_better") as
+                | "higher_is_better"
+                | "lower_is_better"
+            )
+          : draft.score;
+
+    if (effectiveScore === null || !Number.isFinite(effectiveScore) || effectiveScore < 0 || effectiveScore > 100) {
+      throw new Error(`Calculated score for Key Result "${keyResult.title}" is invalid.`);
+    }
+
+    // Formula-derived targets are runtime overlays, not persisted snapshot
+    // configuration. This prevents the initializer from treating a calculated
+    // target as a user-configured source target on a later synchronization.
+    if (targetOverride === undefined) {
+      const targetUpdate = await supabaseAdmin
+        .from("performance_instance_key_results")
+        .update({ target: effectiveTarget })
+        .eq("id", runtimeKeyResultId)
+        .eq("performance_instance_id", performanceInstance.id)
+        .select("id")
+        .maybeSingle();
+
+      throwDatabaseError(
+        `Failed to save the target for Key Result "${keyResult.title}"`,
+        targetUpdate.error
+      );
+
+      if (!targetUpdate.data) {
+        throw new Error(`Key Result "${keyResult.title}" could not be updated.`);
+      }
     }
 
     const progressUpdate = await supabaseAdmin
       .from("key_result_progress")
       .update({
-        current_value: draft.currentValue,
-        score: draft.score,
+        current_value: effectiveCurrentValue,
+        score: effectiveScore,
         ...(draft.employeeComment !== undefined
           ? { employee_comment: draft.employeeComment }
           : {}),
@@ -297,7 +506,6 @@ export async function saveRetainSharedPerformanceSheet(
     if (!progressUpdate.data) {
       throw new Error(`Progress for Key Result "${keyResult.title}" was not saved.`);
     }
-
   }
 
   // Reload all progress after the writes. Progress records omitted from the

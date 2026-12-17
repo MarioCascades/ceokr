@@ -61,6 +61,10 @@ import {
   buildRuntimePerformanceObjectives,
 } from "@/lib/runtime/runtimeperformance";
 
+import {
+  calculateRetainSharedKeyResults,
+} from "@/lib/runtime/retainsharedcalculations";
+
 import type {
   PerformanceInstance,
 } from "@/lib/domain/performanceinstance";
@@ -249,6 +253,49 @@ export async function loadRetainSharedRuntimeExecution(
     previousInstance
   );
 
+  // Build formula inputs from this RETAIN shared identity's selected-month
+  // snapshot. These maps are keyed by persistent source KR ID, never by title.
+  const currentValues: Record<string, string | number> = {};
+  const currentTargets: Record<string, string | number> = {};
+  const progressByRuntimeKeyResultId = new Map(
+    keyResultProgress.map((progress) => [
+      progress.performanceInstanceKeyResultId,
+      progress,
+    ])
+  );
+
+  for (const keyResult of keyResults) {
+    const sourceKeyResultId = keyResult.sourceKeyResultId;
+    if (!sourceKeyResultId) continue;
+
+    if (
+      typeof keyResult.target === "string" ||
+      typeof keyResult.target === "number"
+    ) {
+      currentTargets[sourceKeyResultId] = keyResult.target;
+    }
+
+    const progress = progressByRuntimeKeyResultId.get(keyResult.id);
+    if (
+      progress &&
+      (typeof progress.currentValue === "string" ||
+        typeof progress.currentValue === "number")
+    ) {
+      currentValues[sourceKeyResultId] = progress.currentValue;
+    }
+  }
+
+  // The calculation module is intentionally scoped to the RETAIN shared
+  // identity resolved and authorized above. It performs no database writes.
+  const calculatedKeyResults = calculateRetainSharedKeyResults({
+    identityId: access.identity.id,
+    performanceMonth: selectedMonth,
+    currentValues,
+    currentTargets,
+    previousValues: previousPerformance.values,
+    previousScores: previousPerformance.scores,
+  });
+
   const subject: RetainSharedRuntimeSubject = {
     type: "shared_identity",
     id: access.identity.id,
@@ -268,5 +315,6 @@ export async function loadRetainSharedRuntimeExecution(
     objectives: runtimeObjectives,
     previousKeyResultValues: previousPerformance.values,
     previousKeyResultScores: previousPerformance.scores,
+    calculatedKeyResults,
   };
 }

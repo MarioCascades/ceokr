@@ -42,6 +42,14 @@ import {
 
 } from "@/lib/runtime/keyresultscoring";
 
+import {
+
+  RETAIN_SHARED_KEY_RESULT_IDS,
+
+} from "@/lib/runtime/retainsharedcalculations";
+
+const RETAIN_ORGANIZATION_ID = "9e8ff22d-8d6e-4c2d-9b88-b4bd56fe29ac";
+
 import type {
 
   RuntimePerformanceKeyResultDraft,
@@ -384,6 +392,45 @@ export default function KeyResultRow({
   }
 
 
+  /**
+   * RETAIN shared Runtime display formatting only.
+   * Formatting never changes the underlying state, drafts, or score inputs.
+   */
+  function formatRetainSharedValue(
+    value: string | number
+  ): string {
+    const text = String(value ?? "").trim();
+    if (!text) {
+      return "";
+    }
+
+    const numericValue = Number(
+      text.replace(/[$,%\\s,]/g, "").trim()
+    );
+
+    if (!Number.isFinite(numericValue)) {
+      return text;
+    }
+
+    if (isPercentage) {
+      return `${numericValue.toLocaleString("en-US", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      })}%`;
+    }
+
+    if (isFinancial) {
+      return `$${numericValue.toLocaleString("en-US", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      })}`;
+    }
+
+    return Math.round(numericValue).toLocaleString("en-US", {
+      maximumFractionDigits: 0,
+    });
+  }
+
   function normalizeFinancialInput(
 
     value: string
@@ -401,6 +448,21 @@ export default function KeyResultRow({
   // Some legacy financial Key Results are configured as "numeric" but
   // store their targets with a dollar sign. Format those currency targets
   // to two decimal places too, without changing the stored target value.
+  const isRetainSharedExecution =
+    executionMode === "shared_identity" &&
+    organizationId === RETAIN_ORGANIZATION_ID;
+
+  const sourceKeyResultId =
+    currentKeyResult.sourceKeyResultId;
+
+  const isRetainClientSuccess =
+    isRetainSharedExecution &&
+    sharedIdentityKey === "client_success";
+
+  const isRetainPatientSuccess =
+    isRetainSharedExecution &&
+    sharedIdentityKey === "patient_success";
+
   const targetText = String(targetValue ?? "").trim();
   const targetLooksFinancial = targetText.startsWith("$");
 
@@ -410,15 +472,19 @@ export default function KeyResultRow({
 
       ? targetValue
 
-      : isPercentage
+      : isRetainSharedExecution
 
-        ? formatPercentageValue(targetValue)
+        ? formatRetainSharedValue(targetValue)
 
-        : isFinancial || targetLooksFinancial
+        : isPercentage
 
-          ? formatFinancialTargetValue(targetValue)
+          ? formatPercentageValue(targetValue)
 
-          : targetValue;
+          : isFinancial || targetLooksFinancial
+
+            ? formatFinancialTargetValue(targetValue)
+
+            : targetValue;
 
   const displayCurrentValue =
 
@@ -426,23 +492,27 @@ export default function KeyResultRow({
 
       ? currentValue
 
-      : isPercentage
+      : isRetainSharedExecution
 
-        ? formatPercentageValue(
+        ? formatRetainSharedValue(currentValue)
 
-            currentValue
+        : isPercentage
 
-          )
-
-        : isFinancial || targetLooksFinancial
-
-          ? formatFinancialValue(
+          ? formatPercentageValue(
 
               currentValue
 
             )
 
-          : currentValue;
+          : isFinancial || targetLooksFinancial
+
+            ? formatFinancialValue(
+
+                currentValue
+
+              )
+
+            : currentValue;
 
   /* ========================================================
 
@@ -481,29 +551,23 @@ export default function KeyResultRow({
   ======================================================== */
 
   useEffect(() => {
-
-    setCurrentKeyResult(
-
-      keyResult
-
-    );
-
+    setCurrentKeyResult(keyResult);
     setTargetValue(
-
       typeof keyResult.target === "number" ||
-
       typeof keyResult.target === "string"
-
         ? keyResult.target
-
         : ""
-
     );
-
   }, [
-
-    keyResult,
-
+    keyResult.id,
+    keyResult.title,
+    keyResult.target,
+    keyResult.weight,
+    keyResult.measurementType,
+    keyResult.scoringMethod,
+    keyResult.scoringDirection,
+    keyResult.position,
+    keyResult.sourceKeyResultId,
   ]);
 
   /* ========================================================
@@ -548,27 +612,29 @@ export default function KeyResultRow({
 
   const displayPreviousValue =
 
-    isPercentage &&
+    isRetainSharedExecution && previousValue !== undefined
 
-    previousValue !== undefined
+      ? formatRetainSharedValue(previousValue)
 
-      ? formatPercentageValue(
+      : isPercentage && previousValue !== undefined
 
-          previousValue
-
-        )
-
-      : (isFinancial || targetLooksFinancial) &&
-
-        previousValue !== undefined
-
-        ? formatFinancialValue(
+        ? formatPercentageValue(
 
             previousValue
 
           )
 
-        : previousValue;
+        : (isFinancial || targetLooksFinancial) &&
+
+          previousValue !== undefined
+
+          ? formatFinancialValue(
+
+              previousValue
+
+            )
+
+          : previousValue;
 
   /* ========================================================
 
@@ -596,6 +662,40 @@ export default function KeyResultRow({
 
   const isDisplayOnly =
   currentKeyResult.scoringMethod === "display_only";
+
+  /*
+   * RETAIN shared-identity formulas are deliberately isolated by both
+   * organization and execution mode. The source Key Result IDs identify
+   * the exact formula-controlled fields; Member Runtime and every other
+   * tenant retain their existing editing behavior.
+   */
+
+
+  const isCalculatedTarget =
+    Boolean(sourceKeyResultId) &&
+    (
+      (isRetainClientSuccess && (
+        sourceKeyResultId === RETAIN_SHARED_KEY_RESULT_IDS.clientSuccess.activePractices ||
+        sourceKeyResultId === RETAIN_SHARED_KEY_RESULT_IDS.clientSuccess.revenuePerClient
+      )) ||
+      (isRetainPatientSuccess && (
+        sourceKeyResultId === RETAIN_SHARED_KEY_RESULT_IDS.patientSuccess.supportTickets ||
+        sourceKeyResultId === RETAIN_SHARED_KEY_RESULT_IDS.patientSuccess.supportTicketsResolved ||
+        sourceKeyResultId === RETAIN_SHARED_KEY_RESULT_IDS.patientSuccess.averageArchesPerDay
+      ))
+    );
+
+  const isCalculatedCurrentValue =
+    Boolean(sourceKeyResultId) &&
+    (
+      (isRetainClientSuccess &&
+        sourceKeyResultId === RETAIN_SHARED_KEY_RESULT_IDS.clientSuccess.revenuePerClient) ||
+      (isRetainPatientSuccess &&
+        sourceKeyResultId === RETAIN_SHARED_KEY_RESULT_IDS.patientSuccess.patientsWithSupportNeed)
+    );
+
+  const isFormulaControlledRow =
+    isCalculatedTarget || isCalculatedCurrentValue;
 
   /*
 
@@ -911,6 +1011,10 @@ export default function KeyResultRow({
 
   ) {
 
+    if (isCalculatedTarget) {
+      return;
+    }
+
     const normalizedValue =
 
       isPercentage
@@ -964,6 +1068,10 @@ export default function KeyResultRow({
     value: string
 
   ) {
+
+    if (isCalculatedCurrentValue) {
+      return;
+    }
 
     const normalizedValue =
 
@@ -1481,27 +1589,15 @@ export default function KeyResultRow({
 
             <div className="flex shrink-0 gap-2">
 
-              <button
-
-                type="button"
-
-                onClick={() =>
-
-                  setEditing(
-
-                    true
-
-                  )
-
-                }
-
-                className="rounded-md border-2 bg-white px-3 py-1 text-xs font-medium"
-
-              >
-
-                Edit
-
-              </button>
+              {!isFormulaControlledRow && (
+                <button
+                  type="button"
+                  onClick={() => setEditing(true)}
+                  className="rounded-md border-2 bg-white px-3 py-1 text-xs font-medium"
+                >
+                  Edit
+                </button>
+              )}
 
               <button
 
@@ -1607,7 +1703,7 @@ export default function KeyResultRow({
 
               disabled={
 
-                !globalEditing
+                !globalEditing || isCalculatedTarget
 
               }
 
@@ -1623,7 +1719,7 @@ export default function KeyResultRow({
 
               className={`mt-1 w-full rounded-md border-2 border-[#9EADBD] px-3 py-2 text-lg font-semibold ${
 
-                globalEditing
+                globalEditing && !isCalculatedTarget
 
                   ? "bg-white/80"
 
@@ -1659,7 +1755,7 @@ export default function KeyResultRow({
 
               disabled={
 
-                !globalEditing
+                !globalEditing || isCalculatedCurrentValue
 
               }
 
@@ -1675,7 +1771,7 @@ export default function KeyResultRow({
 
               className={`mt-1 w-full rounded-md border-2 px-3 py-2 text-lg font-semibold ${
 
-                globalEditing
+                globalEditing && !isCalculatedCurrentValue
 
                   ? "bg-white"
 
@@ -2005,7 +2101,7 @@ export default function KeyResultRow({
 
             disabled={
 
-              !globalEditing
+              !globalEditing || isCalculatedTarget
 
             }
 
@@ -2021,7 +2117,7 @@ export default function KeyResultRow({
 
             className={`mt-1 w-full rounded-md border-2 border-[#9EADBD] px-2 py-2 text-base font-semibold ${
 
-              globalEditing
+              globalEditing && !isCalculatedTarget
 
                 ? "bg-white/80"
 
@@ -2075,7 +2171,7 @@ export default function KeyResultRow({
 
             disabled={
 
-              !globalEditing
+              !globalEditing || isCalculatedCurrentValue
 
             }
 
@@ -2091,7 +2187,7 @@ export default function KeyResultRow({
 
             className={`mt-1 w-full rounded-md border-2 px-2 py-2 text-base font-semibold ${
 
-              globalEditing
+              globalEditing && !isCalculatedCurrentValue
 
                 ? "bg-white"
 
