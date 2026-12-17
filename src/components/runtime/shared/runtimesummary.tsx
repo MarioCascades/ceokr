@@ -4,6 +4,7 @@ import type {
 
 
 interface RuntimeSummaryProps {
+  organizationId: string;
   performanceInstance: PerformanceInstance;
   editing: boolean;
   saving: boolean;
@@ -110,12 +111,16 @@ function getPercentIntoPeriod(
 ========================================================== */
 
 export default function RuntimeSummary({
+  organizationId,
   performanceInstance,
   editing,
   saving,
   onEdit,
   onSave,
 }: RuntimeSummaryProps) {
+
+  const isKirklandRedmond =
+    organizationId === "717ac467-67e6-40e6-b6e8-16da9c3270c6";
 
   const percentIntoPeriod =
     getPercentIntoPeriod(
@@ -156,14 +161,14 @@ export default function RuntimeSummary({
           "
         >
           <span
-            className="
+            className={`
               shrink-0
               text-[9px]
               font-bold
               uppercase
               tracking-[0.14em]
-              text-muted-foreground
-            "
+              ${isKirklandRedmond ? "text-[#272D2C]" : "text-muted-foreground"}
+            `}
           >
             Monthly Performance Summary
           </span>
@@ -177,21 +182,21 @@ export default function RuntimeSummary({
             "
           >
             <span
-              className="
+              className={`
                 text-[10px]
-                text-muted-foreground
-              "
+                ${isKirklandRedmond ? "text-[#272D2C]" : "text-muted-foreground"}
+              `}
             >
               Date Updated
             </span>
 
             <span
-              className="
+              className={`
                 whitespace-nowrap
                 text-xs
                 font-bold
-                text-foreground
-              "
+                ${isKirklandRedmond ? "text-[#272D2C]" : "text-foreground"}
+              `}
             >
               {
                 formatDateUpdated(
@@ -210,21 +215,21 @@ export default function RuntimeSummary({
             "
           >
             <span
-              className="
+              className={`
                 text-[10px]
-                text-muted-foreground
-              "
+                ${isKirklandRedmond ? "text-[#272D2C]" : "text-muted-foreground"}
+              `}
             >
               % Into Period
             </span>
 
             <span
-              className="
+              className={`
                 whitespace-nowrap
                 text-xs
                 font-bold
-                text-foreground
-              "
+                ${isKirklandRedmond ? "text-[#272D2C]" : "text-foreground"}
+              `}
             >
               {
                 Math.round(

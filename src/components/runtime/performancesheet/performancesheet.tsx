@@ -1175,6 +1175,7 @@ export default function PerformanceSheet({
           ====================================================== */}
 
           <RuntimeSummary
+            organizationId={organizationId}
             performanceInstance={
               runtimePerformanceInstance
             }
