@@ -1,3 +1,5 @@
+import { useEffect, useState } from "react";
+
 import type {
   PerformanceInstance,
 } from "@/lib/domain/performanceinstance";
@@ -122,10 +124,29 @@ export default function RuntimeSummary({
   const isKirklandRedmond =
     organizationId === "717ac467-67e6-40e6-b6e8-16da9c3270c6";
 
+  const [percentIntoPeriodState, setPercentIntoPeriodState] =
+    useState<{
+      performanceMonth: string;
+      value: number;
+    } | null>(null);
+
+  useEffect(() => {
+    setPercentIntoPeriodState({
+      performanceMonth: performanceInstance.performanceMonth,
+      value: getPercentIntoPeriod(
+        performanceInstance.performanceMonth
+      ),
+    });
+  }, [performanceInstance.performanceMonth]);
+
+  // Do not render a value calculated from the browser clock until
+  // after hydration. Also avoid showing a previous month's value
+  // while the effect for a newly selected month is pending.
   const percentIntoPeriod =
-    getPercentIntoPeriod(
-      performanceInstance.performanceMonth
-    );
+    percentIntoPeriodState?.performanceMonth ===
+    performanceInstance.performanceMonth
+      ? percentIntoPeriodState.value
+      : null;
 
   return (
     <section
@@ -231,11 +252,9 @@ export default function RuntimeSummary({
                 ${isKirklandRedmond ? "text-[#272D2C]" : "text-foreground"}
               `}
             >
-              {
-                Math.round(
-                  percentIntoPeriod
-                )
-              }%
+              {percentIntoPeriod === null
+                ? "—"
+                : `${Math.round(percentIntoPeriod)}%`}
             </span>
           </div>
         </div>
