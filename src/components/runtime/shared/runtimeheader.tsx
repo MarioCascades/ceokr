@@ -59,6 +59,8 @@ export default function RuntimeHeader({
   subject,
   sharedIdentity,
 }: RuntimeHeaderProps) {
+  const isPROrganization =
+    organization.id === "a8bbc3bb-0ae8-437f-baf9-7b0124c61645";
 
   const displayName =
     sharedIdentity?.displayName ??
@@ -230,23 +232,23 @@ export default function RuntimeHeader({
             "
           >
             <div
-              className="
+              className={`
                 rounded-md
                 border
-                border-white/15
-                bg-white/10
+                border-white/25
+                ${isPROrganization ? "bg-[#036E61]" : "bg-white/10"}
                 px-2.5
                 py-1
-              "
+              `}
             >
               <p
-                className="
+                className={`
                   text-[9px]
                   font-bold
                   uppercase
                   tracking-[0.12em]
-                  text-secondary
-                "
+                  ${isPROrganization ? "text-white/85" : "text-secondary"}
+                `}
               >
                 Performance Month
               </p>

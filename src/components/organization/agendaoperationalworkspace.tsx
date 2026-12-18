@@ -280,19 +280,24 @@ function SectionHeader({
   title,
   description,
   action,
+  titleColor,
 }: {
   title: string;
   description?: string;
   action?: ReactNode;
+  titleColor?: string;
 }) {
   return (
-    <div className="flex flex-col gap-3 border-b border-[#B4C2D1]/60 bg-[#F7F9FB] px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between">
+    <div className="flex flex-col gap-3 border-b border-[#B4C2D1]/60 bg-[var(--agenda-section-header)] px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between">
       <div>
-        <h3 className="text-sm font-extrabold uppercase tracking-[0.08em] text-[var(--agenda-primary)]">
+        <h3
+          style={titleColor ? { color: titleColor } : undefined}
+          className="text-sm font-extrabold uppercase tracking-[0.08em] text-[var(--agenda-section-title)]"
+        >
           {title}
         </h3>
         {description && (
-          <p className="mt-1 text-xs leading-5 text-gray-600">
+          <p className="mt-1 text-xs leading-5 text-[var(--agenda-section-description)]">
             {description}
           </p>
         )}
@@ -748,7 +753,11 @@ export default function AgendaOperationalWorkspace({
       className={`mx-auto h-8 w-[132px] min-w-[132px] max-w-[132px] rounded-md border px-3 py-2 text-center text-xs font-bold outline-none transition focus:ring-2 focus:ring-[var(--agenda-primary)]/20 disabled:cursor-not-allowed disabled:opacity-60 ${
         value === "Completed"
           ? "border-[#27AE60] bg-[#27AE60] text-[#272D2C]"
-          : "border-[#E26D5C] bg-[#E26D5C] text-[#272D2C]"
+          : isKROrganization
+            ? "border-[#FFDE1A] bg-[#FFDE1A] text-[#272D2C]"
+            : isPROrganization
+              ? "border-[#036E61] bg-[#036E61] text-white"
+              : "border-[#E26D5C] bg-[#E26D5C] text-[#272D2C]"
       }`}
     >
       <option value="In Progress">In Progress</option>
@@ -781,34 +790,77 @@ export default function AgendaOperationalWorkspace({
   );
 
   const isRetain = organizationName.trim().toLowerCase() === "retain";
+  const isPROrganization =
+    organizationId === "a8bbc3bb-0ae8-437f-baf9-7b0124c61645";
+  const isKROrganization =
+    organizationId === "717ac467-67e6-40e6-b6e8-16da9c3270c6";
+
   const agendaThemeStyle = {
-    "--agenda-primary": isRetain ? "#65AAA7" : "#082550",
-    "--agenda-primary-hover": isRetain ? "#559895" : "#164477",
-    "--agenda-primary-active": isRetain ? "#477F7C" : "#061C3D",
-    "--agenda-primary-text": isRetain ? "#272D2C" : "#FFFFFF",
+    "--agenda-primary": isKROrganization
+      ? "#FFDE1A"
+      : isPROrganization
+        ? "#036E61"
+        : isRetain
+          ? "#65AAA7"
+          : "#082550",
+    "--agenda-primary-hover": isKROrganization
+      ? "#E6C900"
+      : isPROrganization
+        ? "#02594F"
+        : isRetain
+          ? "#559895"
+          : "#164477",
+    "--agenda-primary-active": isKROrganization
+      ? "#CCB300"
+      : isPROrganization
+        ? "#01483F"
+        : isRetain
+          ? "#477F7C"
+          : "#061C3D",
+    "--agenda-primary-text": isKROrganization || isRetain
+      ? "#272D2C"
+      : "#FFFFFF",
+    "--agenda-banner-bg": isKROrganization ? "#FFDE1A" : "var(--agenda-primary)",
+    "--agenda-banner-text": isKROrganization ? "#272D2C" : "#FFFFFF",
+    "--agenda-section-header": isKROrganization
+      ? "#272D2C"
+      : isPROrganization
+        ? "#E8F1EE"
+        : "#F7F9FB",
+    "--agenda-section-title": isKROrganization ? "#FFDE1A" : "var(--agenda-primary)",
+    "--agenda-section-description": isKROrganization ? "rgba(255,255,255,0.75)" : "#4B5563",
+    "--agenda-ink": "#272D2C",
   } as CSSProperties;
 
   return (
     <section
       style={agendaThemeStyle}
-      className="space-y-4 text-[#272D2C]"
+      className={
+        isPROrganization
+          ? "space-y-4 rounded-2xl bg-[#272D2C] p-3 text-[#272D2C] sm:p-4"
+          : "space-y-4 text-[#272D2C]"
+      }
     >
       <div className="sticky top-[170px] z-30 overflow-hidden rounded-xl border border-[#B4C2D1]/70 bg-white shadow-[0_2px_10px_rgba(8,37,80,0.045)] md:top-[116px]">
-        <div className="relative overflow-hidden bg-[var(--agenda-primary)] px-3 py-3 text-[var(--agenda-primary-text)] sm:px-4">
+        <div className="relative overflow-hidden bg-[var(--agenda-banner-bg)] px-3 py-3 text-[var(--agenda-banner-text)] sm:px-4">
           <div
             aria-hidden="true"
             className="pointer-events-none absolute -right-12 -top-16 h-32 w-32 rounded-full bg-white/10 blur-2xl"
           />
           <div className="relative flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="min-w-0 flex-1">
-              <p className="min-w-0 truncate text-[9px] font-bold uppercase tracking-[0.16em] text-[var(--agenda-primary-text)]">
+              <p className="min-w-0 truncate text-[9px] font-bold uppercase tracking-[0.16em] text-[var(--agenda-banner-text)]">
                 {organizationName}
               </p>
               <div className="mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                <h1 className="text-xl font-black leading-none tracking-tight text-white sm:text-2xl">
+                <h1 className="text-xl font-black leading-none tracking-tight text-[var(--agenda-banner-text)] sm:text-2xl">
                   {tableName || "Agenda"}
                 </h1>
-                <p className="text-xs font-semibold text-[#E26D5C] sm:text-sm">
+                <p
+                  className={`text-xs font-semibold sm:text-sm ${
+                    isPROrganization ? "text-white/85" : "text-[#E26D5C]"
+                  }`}
+                >
                   Organization Performance
                 </p>
               </div>
@@ -876,7 +928,7 @@ export default function AgendaOperationalWorkspace({
                   type="button"
                   disabled={reloading}
                   onClick={retrySave}
-                  className="inline-flex items-center justify-center rounded-lg border border-[#E26D5C] bg-white px-3 py-1.5 text-xs font-semibold text-[var(--agenda-primary)] transition hover:bg-[#E9F4F8] disabled:cursor-not-allowed disabled:opacity-40"
+                  className="inline-flex items-center justify-center rounded-lg border border-[#E26D5C] bg-white px-3 py-1.5 text-xs font-semibold text-[var(--agenda-ink)] transition hover:bg-[#E9F4F8] disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   Retry Save
                 </button>
@@ -917,7 +969,7 @@ export default function AgendaOperationalWorkspace({
           role="status"
           className="rounded-xl border border-[#B4C2D1] bg-[#E9F4F8] px-3 py-2"
         >
-          <p className="text-sm font-medium text-[var(--agenda-primary)]">{notice}</p>
+          <p className="text-sm font-medium text-[var(--agenda-ink)]">{notice}</p>
         </div>
       )}
 
@@ -929,6 +981,7 @@ export default function AgendaOperationalWorkspace({
 
       <section className="overflow-hidden rounded-xl border border-[#B4C2D1]/70 bg-white shadow-[0_2px_10px_rgba(8,37,80,0.045)]">
         <SectionHeader
+          titleColor={isKROrganization ? "#FFDE1A" : undefined}
           title="Wins"
           description="Record wins and assign ownership."
           action={addButton("Add Win", addWin)}
@@ -996,6 +1049,7 @@ export default function AgendaOperationalWorkspace({
 
       <section className="overflow-hidden rounded-xl border border-[#B4C2D1]/70 bg-white shadow-[0_2px_10px_rgba(8,37,80,0.045)]">
         <SectionHeader
+          titleColor={isKROrganization ? "#FFDE1A" : undefined}
           title="Announcements"
           description="Free-type shared announcements and important updates."
         />
@@ -1018,6 +1072,7 @@ export default function AgendaOperationalWorkspace({
 {includeEvents && (
       <section className="overflow-hidden rounded-xl border border-[#B4C2D1]/70 bg-white shadow-[0_2px_10px_rgba(8,37,80,0.045)]">
         <SectionHeader
+          titleColor={isKROrganization ? "#FFDE1A" : undefined}
           title="Events"
           description="Track upcoming events, their locations, attendees, and dates."
           action={addButton("Add Event", addEvent)}
@@ -1121,6 +1176,7 @@ export default function AgendaOperationalWorkspace({
 
       <section className="overflow-hidden rounded-xl border border-[#B4C2D1]/70 bg-white shadow-[0_2px_10px_rgba(8,37,80,0.045)]">
         <SectionHeader
+          titleColor={isKROrganization ? "#FFDE1A" : undefined}
           title="Rocks"
           description="Track each Rock against its target, current status, and date."
           action={addButton("Add Rock", addRock)}
@@ -1207,6 +1263,7 @@ export default function AgendaOperationalWorkspace({
 
       <section className="overflow-hidden rounded-xl border border-[#B4C2D1]/70 bg-white shadow-[0_2px_10px_rgba(8,37,80,0.045)]">
         <SectionHeader
+          titleColor={isKROrganization ? "#FFDE1A" : undefined}
           title="Where I Need Help"
           description="Capture requests, ownership, and follow-up status."
           action={addButton("Add Help Item", addHelp)}
@@ -1317,6 +1374,7 @@ export default function AgendaOperationalWorkspace({
 
       <section className="overflow-hidden rounded-xl border border-[#B4C2D1]/70 bg-white shadow-[0_2px_10px_rgba(8,37,80,0.045)]">
         <SectionHeader
+          titleColor={isKROrganization ? "#FFDE1A" : undefined}
           title="Items Carried Over from Last Week"
           description="Outstanding items remain here until explicitly removed, including completed items."
           action={addButton("Add Carried-Over Item", addCarryOver)}

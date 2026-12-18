@@ -45,6 +45,9 @@ export default function RuntimeOverview({
   const isKROrganization =
     organizationId === "717ac467-67e6-40e6-b6e8-16da9c3270c6";
 
+  const isPROrganization =
+    organizationId === "a8bbc3bb-0ae8-437f-baf9-7b0124c61645";
+
   const statusMaximum =
     Math.max(
       ...dashboard.statusCounts.map(
@@ -68,7 +71,7 @@ export default function RuntimeOverview({
       id="dashboard"
       className={`
         scroll-mt-6
-        ${isKROrganization ? "space-y-5 [&_.text-muted-foreground]:!text-[#202020] [&_.text-primary]:!text-[#202020] [&_.text-foreground]:!text-[#202020]" : "space-y-7"}
+        ${isKROrganization ? "space-y-5 [&_.text-muted-foreground]:!text-[#202020] [&_.text-primary]:!text-[#202020] [&_.text-foreground]:!text-[#202020]" : isPROrganization ? "space-y-7 [&_.bg-card]:!border-[#D7E1DD] [&_.bg-card]:!shadow-[0_10px_30px_rgba(0,0,0,0.22)]" : "space-y-7"}
       `}
     >
 
@@ -77,24 +80,23 @@ export default function RuntimeOverview({
       ================================================== */}
 
       <div
-        className="
+        className={`
           relative
           overflow-hidden
           rounded-2xl
           border
-          border-border/80
-          bg-card
+          ${isPROrganization ? "border-[#036E61] bg-[#036E61]" : "border-border/80 bg-card"}
           px-6
           py-7
           md:py-8
           shadow-[0_10px_35px_rgba(8,37,80,0.06)]
           md:px-8
-        "
+        `}
       >
 
         <div
           aria-hidden="true"
-          className="
+          className={`
             pointer-events-none
             absolute
             -right-16
@@ -102,46 +104,46 @@ export default function RuntimeOverview({
             h-48
             w-48
             rounded-full
-            bg-[#e9f4f8]
+            ${isPROrganization ? "bg-white/20" : "bg-[#e9f4f8]"}
             blur-3xl
-          "
+          `}
         />
 
         <div className="relative">
 
           <p
-            className="
+            className={`
               text-xs
               font-bold
               uppercase
               tracking-[0.18em]
-              text-primary
-            "
+              ${isPROrganization ? "text-white/85" : "text-primary"}
+            `}
           >
             Organization Dashboard
           </p>
 
           <h2
-            className="
+            className={`
               mt-2
               text-3xl
               font-black
               tracking-tight
-              text-primary
+              ${isPROrganization ? "text-white" : "text-primary"}
               md:text-4xl
-            "
+            `}
           >
             Performance Overview
           </h2>
 
           <p
-            className="
+            className={`
               mt-2
               max-w-2xl
               text-sm
               leading-6
-              text-muted-foreground
-            "
+              ${isPROrganization ? "text-white/90" : "text-muted-foreground"}
+            `}
           >
             A live summary of the organization&apos;s
             current performance execution data.

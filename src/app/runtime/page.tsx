@@ -645,9 +645,14 @@ export default async function RuntimePage({
   const isKROrganization =
     organization.id === "717ac467-67e6-40e6-b6e8-16da9c3270c6";
 
+  const isPROrganization =
+    organization.id === "a8bbc3bb-0ae8-437f-baf9-7b0124c61645";
+
   const runtimeThemeClassName = isKROrganization
     ? "ce-runtime-theme kr-runtime-theme"
-    : "ce-runtime-theme";
+    : isPROrganization
+      ? "ce-runtime-theme pro-runtime-theme"
+      : "ce-runtime-theme";
 
   /* ========================================================
 
@@ -706,11 +711,15 @@ export default async function RuntimePage({
 
   const runtimePrimaryColor = isKROrganization
     ? "#FFDE1A"
-    : organization.primary_color || "#082550";
+    : isPROrganization
+      ? "#036E61"
+      : organization.primary_color || "#082550";
 
   const runtimeAccentColor = isKROrganization
     ? "#FFDE1A"
-    : organization.secondary_color || "#E26D5C";
+    : isPROrganization
+      ? "#036E61"
+      : organization.secondary_color || "#E26D5C";
 
 
 
@@ -730,7 +739,32 @@ export default async function RuntimePage({
 
     "--ring": runtimePrimaryColor,
 
-    ...(isKROrganization
+    ...(isPROrganization
+      ? {
+          // PRO uses a charcoal Runtime workspace with elevated white cards.
+          // Teal remains the primary brand accent; existing card content stays dark for readability.
+          "--background": "#272D2C",
+          "--foreground": "#F5F7F6",
+          "--card": "#FFFFFF",
+          "--card-foreground": "#272D2C",
+          "--popover": "#FFFFFF",
+          "--popover-foreground": "#272D2C",
+          "--secondary": "#E8EFEC",
+          "--secondary-foreground": "#272D2C",
+          "--muted": "#EDF2F0",
+          "--muted-foreground": "#66736E",
+          "--border": "#D7E1DD",
+          "--input": "#D7E1DD",
+          "--sidebar": "#272D2C",
+          "--sidebar-foreground": "#F5F7F6",
+          "--sidebar-primary": "#036E61",
+          "--sidebar-primary-foreground": "#FFFFFF",
+          "--sidebar-accent": "#3D4543",
+          "--sidebar-accent-foreground": "#FFFFFF",
+          "--sidebar-border": "#46514D",
+          "--sidebar-ring": "#036E61",
+        }
+      : isKROrganization
       ? {
           "--background": "#202020",
           "--foreground": "#FFFFFF",
@@ -923,7 +957,9 @@ export default async function RuntimePage({
 
     organizationLogoUrl: isKROrganization
       ? "/logos/kirkland-redmond.webp"
-      : undefined,
+      : isPROrganization
+        ? organization.logo_url
+        : undefined,
 
     members: performanceMembers,
 
@@ -2456,7 +2492,8 @@ export default async function RuntimePage({
 
                       includeEvents={
                         !isIndieOrthoOrganization(organization.id) &&
-                        !isAutographOrthoOrganization(organization.id)
+                        !isAutographOrthoOrganization(organization.id) &&
+                        !isPROrganization
                       }
 
                     />
@@ -2647,7 +2684,7 @@ export default async function RuntimePage({
 
           w-full
 
-          ${isKROrganization ? "max-w-none bg-[#303030]" : "mx-auto max-w-[1500px]"}
+          ${isKROrganization || isPROrganization ? "max-w-none bg-background" : "mx-auto max-w-[1500px]"}
 
           space-y-6
 

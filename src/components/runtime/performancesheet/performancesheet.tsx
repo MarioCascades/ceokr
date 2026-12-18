@@ -448,6 +448,9 @@ export default function PerformanceSheet({
   stickyReturnBarVisible = false,
 
 }: PerformanceSheetProps) {
+  const isPROrganization =
+    organizationId === "a8bbc3bb-0ae8-437f-baf9-7b0124c61645";
+
   const initialRetainCalculation =
     executionMode === "shared_identity" && sharedIdentity
       ? buildRetainCalculation(
@@ -1070,7 +1073,7 @@ export default function PerformanceSheet({
 
     <main
 
-      className="
+      className={`
 
         mx-auto
 
@@ -1086,7 +1089,9 @@ export default function PerformanceSheet({
 
         lg:px-4
 
-      "
+        ${isPROrganization ? "bg-background text-foreground" : ""}
+
+      `}
 
     >
 

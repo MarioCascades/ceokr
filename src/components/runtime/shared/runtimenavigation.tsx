@@ -264,6 +264,9 @@ export default function RuntimeNavigation({
   operationalTables = [],
   selectedRuntimeTab,
 }: RuntimeNavigationProps) {
+  const isPROrganization =
+    organizationId === "a8bbc3bb-0ae8-437f-baf9-7b0124c61645";
+
   /*
    * Navigation configuration is resolved by the Runtime server
    * page and passed into this component. This avoids a second
@@ -679,7 +682,7 @@ export default function RuntimeNavigation({
         >
           <Image
             src={organizationLogoUrl || "/logos/headwaterswhite.png"}
-            alt={organizationLogoUrl ? "Kirkland & Redmond Orthodontics" : "Headwaters"}
+            alt={organizationLogoUrl ? "Organization logo" : "Headwaters"}
             width={organizationLogoUrl ? 212 : 180}
             height={organizationLogoUrl ? 52 : 60}
             priority
@@ -732,16 +735,12 @@ export default function RuntimeNavigation({
                     duration-200
                     ${
                       isSelected
-                        ? `
-                            bg-primary
-                            text-primary-foreground
-                            shadow-sm
-                          `
-                        : `
-                            text-foreground
-                            hover:bg-accent
-                            hover:text-accent-foreground
-                          `
+                        ? isPROrganization
+                          ? "bg-[#036E61] text-white shadow-sm"
+                          : "bg-primary text-primary-foreground shadow-sm"
+                        : isPROrganization
+                          ? "text-[#272D2C] hover:bg-[#036E61]/10 hover:text-[#036E61]"
+                          : "text-foreground hover:bg-accent hover:text-accent-foreground"
                     }
                   `}
                 >
@@ -750,14 +749,14 @@ export default function RuntimeNavigation({
                   {isSelected && (
                     <span
                       aria-hidden="true"
-                      className="
+                      className={`
                         absolute
                         inset-x-3
                         -bottom-1.5
                         h-0.5
                         rounded-full
-                        bg-primary
-                      "
+                        ${isPROrganization ? "bg-[#036E61]" : "bg-primary"}
+                      `}
                     />
                   )}
                 </a>
@@ -816,16 +815,12 @@ export default function RuntimeNavigation({
                     duration-200
                     ${
                       isSelected
-                        ? `
-                            bg-primary
-                            text-primary-foreground
-                            shadow-sm
-                          `
-                        : `
-                            text-foreground
-                            hover:bg-accent
-                            hover:text-accent-foreground
-                          `
+                        ? isPROrganization
+                          ? "bg-[#036E61] text-white shadow-sm"
+                          : "bg-primary text-primary-foreground shadow-sm"
+                        : isPROrganization
+                          ? "text-[#272D2C] hover:bg-[#036E61]/10 hover:text-[#036E61]"
+                          : "text-foreground hover:bg-accent hover:text-accent-foreground"
                     }
                   `}
                 >
@@ -865,8 +860,12 @@ export default function RuntimeNavigation({
                     shrink-0 rounded-lg px-3 py-1.5 text-xs font-semibold
                     transition-all duration-200
                     ${isSelected
-                      ? "bg-primary text-primary-foreground shadow-sm"
-                      : "text-foreground hover:bg-accent hover:text-accent-foreground"}
+                      ? isPROrganization
+                        ? "bg-[#036E61] text-white shadow-sm"
+                        : "bg-primary text-primary-foreground shadow-sm"
+                      : isPROrganization
+                        ? "text-[#272D2C] hover:bg-[#036E61]/10 hover:text-[#036E61]"
+                        : "text-foreground hover:bg-accent hover:text-accent-foreground"}
                   `}
                 >
                   {identity.displayName}
@@ -922,16 +921,12 @@ export default function RuntimeNavigation({
                     duration-200
                     ${
                       isSelected
-                        ? `
-                            bg-primary
-                            text-primary-foreground
-                            shadow-sm
-                          `
-                        : `
-                            text-foreground
-                            hover:bg-accent
-                            hover:text-accent-foreground
-                          `
+                        ? isPROrganization
+                          ? "bg-[#036E61] text-white shadow-sm"
+                          : "bg-primary text-primary-foreground shadow-sm"
+                        : isPROrganization
+                          ? "text-[#272D2C] hover:bg-[#036E61]/10 hover:text-[#036E61]"
+                          : "text-foreground hover:bg-accent hover:text-accent-foreground"
                     }
                   `}
                 >
@@ -974,13 +969,13 @@ export default function RuntimeNavigation({
                 "
               >
                 <p
-                  className="
+                  className={`
                     text-[9px]
                     font-bold
                     uppercase
                     tracking-[0.14em]
-                    text-muted-foreground
-                  "
+                    ${isPROrganization ? "text-[#272D2C]" : "text-muted-foreground"}
+                  `}
                 >
                   Performance Month
                 </p>
@@ -1003,23 +998,20 @@ export default function RuntimeNavigation({
                 onChange={
                   handleYearChange
                 }
-                className="
+                className={`
                   rounded-lg
                   border
-                  border-input
-                  bg-background
+                  ${isPROrganization ? "border-[#036E61] bg-[#036E61] text-white" : "border-input bg-background text-primary"}
                   px-2.5
                   py-1.5
                   text-xs
                   font-bold
-                  text-primary
                   outline-none
                   transition-all
                   duration-200
-                  focus:border-primary
+                  ${isPROrganization ? "focus:border-[#036E61] focus:ring-[#036E61]/20" : "focus:border-primary focus:ring-primary/10"}
                   focus:ring-2
-                  focus:ring-primary/10
-                "
+                `}
               >
                 {availableYears.map(
                   (year) => (
@@ -1056,25 +1048,22 @@ export default function RuntimeNavigation({
                 onChange={
                   handleMonthChange
                 }
-                className="
+                className={`
                   min-w-0
                   rounded-lg
                   border
-                  border-input
-                  bg-background
+                  ${isPROrganization ? "border-[#036E61] bg-[#036E61] text-white" : "border-input bg-background text-primary"}
                   px-2.5
                   py-1.5
                   text-xs
                   font-bold
-                  text-primary
                   outline-none
                   transition-all
                   duration-200
-                  focus:border-primary
+                  ${isPROrganization ? "focus:border-[#036E61] focus:ring-[#036E61]/20" : "focus:border-primary focus:ring-primary/10"}
                   focus:ring-2
-                  focus:ring-primary/10
                   md:w-[130px]
-                "
+                `}
               >
                 {availableMonthsForYear.map(
                   (month) => (
