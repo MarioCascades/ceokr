@@ -53,15 +53,10 @@ function getDisplayName(
 /* ==========================================================
    Performance Month Helpers
 
-   Runtime always exposes:
-
-   Current Month
-   +
-   Previous 15 Months
-
-   This gives the user a fixed 16-month working window for
-   entering and reviewing historical performance, reaching
-   September 2025 when the current month is December 2026.
+   Runtime exposes the current month, the previous 15 months,
+   and all months through December of the following calendar
+   year. This keeps historical review available while allowing
+   users to select and prepare future performance months.
 ========================================================== */
 
 function getCurrentPerformanceMonth(): string {
@@ -119,16 +114,37 @@ function getAvailablePerformanceMonths(): string[] {
   const currentMonth =
     getCurrentPerformanceMonth();
 
-  return Array.from(
-    {
-      length: 16,
-    },
-    (_, index) =>
-      addMonths(
-        currentMonth,
-        -index
-      )
+  const startMonth =
+    addMonths(currentMonth, -15);
+
+  const currentDate = new Date(
+    `${currentMonth}T00:00:00Z`
   );
+
+  const endMonth = [
+    (currentDate.getUTCFullYear() + 1)
+      .toString()
+      .padStart(4, "0"),
+    "12",
+    "01",
+  ].join("-");
+
+  const [startYear, startMonthNumber] =
+    startMonth.split("-").map(Number);
+
+  const [endYear, endMonthNumber] =
+    endMonth.split("-").map(Number);
+
+  const monthCount =
+    (endYear - startYear) * 12 +
+    (endMonthNumber - startMonthNumber) +
+    1;
+
+  return Array.from(
+    { length: monthCount },
+    (_, index) =>
+      addMonths(startMonth, index)
+  ).reverse();
 }
 
 function formatMonthName(
@@ -292,9 +308,9 @@ export default function RuntimeNavigation({
       : tabOrder ?? [];
 
   /*
-   * The navigation itself intentionally provides the full
-   * current + previous 15 month window regardless of whether
-   * a Performance Instance already exists.
+   * The navigation provides the current month, previous 15
+   * months, and the remainder of the following calendar year,
+   * regardless of whether a Performance Instance already exists.
    */
 
   const availablePerformanceMonths =
@@ -609,8 +625,7 @@ export default function RuntimeNavigation({
       `${currentYear}-${selectedMonth}`;
 
     /*
-     * Only allow months that are inside the 16-month Runtime
-     * window.
+     * Only allow months included in the Runtime month range.
      */
 
     const normalizedMonth =

@@ -65,22 +65,6 @@ function validatePerformanceMonth(
       performanceMonth
     );
 
-  const now = new Date();
-
-  const currentMonth =
-    `${now.getUTCFullYear()}-${(now.getUTCMonth() + 1)
-      .toString()
-      .padStart(2, "0")}-01`;
-
-  if (
-    normalizedMonth >
-    currentMonth
-  ) {
-    throw new Error(
-      "Future performance months cannot be created."
-    );
-  }
-
   return normalizedMonth;
 }
 
