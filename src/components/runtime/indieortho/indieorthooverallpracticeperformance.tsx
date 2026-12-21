@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { getRuntimeScoreBand } from "@/lib/runtime/keyresultscorepresentation";
 
 export interface PracticePerformanceMetric {
   key: "production" | "collections" | "starts" | "same-day-starts" | "new-patients-scheduled";
@@ -34,28 +35,27 @@ function monthHref(organizationId: string, month: string): string {
 }
 
 function scoreBoxClassName(score: number | null | undefined): string {
-  if (score === null || score === undefined || !Number.isFinite(score)) {
-    return "border-gray-200 bg-gray-100 text-gray-500";
-  }
+  const scoreBand = getRuntimeScoreBand(score);
 
-  const roundedScore = Math.round(score);
-  if (roundedScore >= 90) {
+  if (scoreBand === "green") {
     return "border-green-200 bg-green-100 text-green-700";
   }
-  if (roundedScore >= 50) {
+  if (scoreBand === "yellow") {
     return "border-yellow-200 bg-yellow-100 text-yellow-800";
   }
-  return "border-orange-200 bg-orange-100 text-orange-700";
+  if (scoreBand === "red") {
+    return "border-red-200 bg-red-100 text-red-700";
+  }
+  return "border-gray-200 bg-gray-100 text-gray-500";
 }
 
 function scoreStatus(score: number | null | undefined): string | null {
-  if (score === null || score === undefined || !Number.isFinite(score)) {
-    return null;
-  }
-  const roundedScore = Math.round(score);
-  if (roundedScore >= 90) return "Passed";
-  if (roundedScore >= 50) return "Reaching";
-  return "Below Target";
+  const scoreBand = getRuntimeScoreBand(score);
+
+  if (scoreBand === "green") return "Passed";
+  if (scoreBand === "yellow") return "Reaching";
+  if (scoreBand === "red") return "Below Target";
+  return null;
 }
 
 function displayScore(score: number | null | undefined): string | null {

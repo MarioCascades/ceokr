@@ -43,6 +43,10 @@ import {
 } from "@/lib/runtime/keyresultscoring";
 
 import {
+  getRuntimeScoreBand,
+} from "@/lib/runtime/keyresultscorepresentation";
+
+import {
 
   RETAIN_SHARED_KEY_RESULT_IDS,
 
@@ -760,21 +764,24 @@ export default function KeyResultRow({
 
   ======================================================== */
 
-  const scoreBoxClassName =
-
+  // Keep display rounding separate from color classification.
+  const scoreForPresentation =
     scoreDisplay === null
+      ? null
+      : customScore !== undefined
+        ? customScore
+        : score;
 
-      ? "border-gray-200 bg-gray-100 text-gray-500"
+  const scoreBand = getRuntimeScoreBand(scoreForPresentation);
 
-      : scoreDisplay >= 90
-
-        ? "border-green-200 bg-green-100 text-green-700"
-
-        : scoreDisplay >= 50
-
-          ? "border-yellow-200 bg-yellow-100 text-yellow-800"
-
-          : "border-orange-200 bg-orange-100 text-orange-700";
+  const scoreBoxClassName =
+    scoreBand === "green"
+      ? "border-green-200 bg-green-100 text-green-700"
+      : scoreBand === "yellow"
+        ? "border-yellow-200 bg-yellow-100 text-yellow-800"
+        : scoreBand === "red"
+          ? "border-red-200 bg-red-100 text-red-700"
+          : "border-gray-200 bg-gray-100 text-gray-500";
 
   /* ========================================================
 
@@ -1825,11 +1832,11 @@ export default function KeyResultRow({
 
                     ? "Not Started"
 
-                    : scoreDisplay >= 90
+                    : scoreBand === "green"
 
                       ? "Passed"
 
-                      : scoreDisplay >= 50
+                      : scoreBand === "yellow"
 
                         ? "Reaching"
 
@@ -2259,11 +2266,11 @@ export default function KeyResultRow({
 
                   ? "Not Started"
 
-                  : scoreDisplay >= 90
+                  : scoreBand === "green"
 
                     ? "Passed"
 
-                    : scoreDisplay >= 50
+                    : scoreBand === "yellow"
 
                       ? "Reaching"
 
