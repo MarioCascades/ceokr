@@ -344,3 +344,31 @@ export async function findPerformanceInstanceKeyResults(
     mapRecordToPerformanceInstanceKeyResult
   );
 }
+
+/* ==========================================================
+   Find By Multiple Performance Instances
+========================================================== */
+
+export async function findPerformanceInstanceKeyResultsByPerformanceInstances(
+  performanceInstanceIds: string[]
+): Promise<PerformanceInstanceKeyResult[]> {
+  if (performanceInstanceIds.length === 0) {
+    return [];
+  }
+
+  const { data, error } = await supabase
+    .from("performance_instance_key_results")
+    .select("*")
+    .in("performance_instance_id", performanceInstanceIds)
+    .order("position", { ascending: true });
+
+  if (error) {
+    throw new Error(
+      `Failed to load organization performance key results: ${error.message}`
+    );
+  }
+
+  return ((data ?? []) as PerformanceInstanceKeyResultRecord[]).map(
+    mapRecordToPerformanceInstanceKeyResult
+  );
+}

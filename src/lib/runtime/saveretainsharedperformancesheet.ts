@@ -74,6 +74,7 @@ interface KeyResultProgressRecord {
   employee_comment: string | null;
   manager_comment: string | null;
   status: KeyResultProgress["status"];
+  value_updated_at: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -125,6 +126,7 @@ function mapKeyResultProgress(
     employeeComment: record.employee_comment ?? undefined,
     managerComment: record.manager_comment ?? undefined,
     status: record.status,
+    valueUpdatedAt: record.value_updated_at ?? undefined,
     createdAt: record.created_at,
     updatedAt: record.updated_at,
   };
@@ -480,10 +482,16 @@ export async function saveRetainSharedPerformanceSheet(
       }
     }
 
+    const actualValueChanged =
+      effectiveCurrentValue !== progress.current_value;
+
     const progressUpdate = await supabaseAdmin
       .from("key_result_progress")
       .update({
         current_value: effectiveCurrentValue,
+        ...(actualValueChanged
+          ? { value_updated_at: new Date().toISOString() }
+          : {}),
         score: effectiveScore,
         ...(draft.employeeComment !== undefined
           ? { employee_comment: draft.employeeComment }

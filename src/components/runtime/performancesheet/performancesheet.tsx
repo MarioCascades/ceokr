@@ -1237,15 +1237,22 @@ export default function PerformanceSheet({
             dashboard && (
 
               <RuntimeOverview
-
-                dashboard={
-
-                  dashboard
-
-                }
-
+                dashboard={dashboard}
                 organizationId={organizationId}
-
+                organizationName={organization?.company_name ?? "Organization"}
+                organizationLogoUrl={organization?.logo_url ?? null}
+                performanceMonth={performanceInstance.performanceMonth}
+                lastUpdatedAt={currentUpdatedAt}
+                primaryColor={
+                  isPROrganization
+                    ? "#036E61"
+                    : organizationId === KR_CUSTOM_ORGANIZATION_ID
+                      ? "#FFDE1A"
+                      : "var(--primary)"
+                }
+                stickyTopClassName={
+                  stickyReturnBarVisible ? "top-[61px]" : "top-0"
+                }
               />
 
             )}

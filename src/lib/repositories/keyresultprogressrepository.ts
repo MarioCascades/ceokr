@@ -34,6 +34,8 @@ interface KeyResultProgressRecord {
   created_at: string;
 
   updated_at: string;
+
+  value_updated_at: string | null;
 }
 
 /* ==========================================================
@@ -87,6 +89,9 @@ function mapRecordToKeyResultProgress(
 
     updatedAt:
       record.updated_at,
+
+    valueUpdatedAt:
+      record.value_updated_at ?? null,
   };
 }
 
@@ -273,6 +278,34 @@ export async function findKeyResultProgressByPerformanceInstance(
   return (
     data as KeyResultProgressRecord[]
   ).map(
+    mapRecordToKeyResultProgress
+  );
+}
+
+/* ==========================================================
+   Find By Multiple Performance Instances
+========================================================== */
+
+export async function findKeyResultProgressByPerformanceInstances(
+  performanceInstanceIds: string[]
+): Promise<KeyResultProgress[]> {
+  if (performanceInstanceIds.length === 0) {
+    return [];
+  }
+
+  const { data, error } = await supabase
+    .from("key_result_progress")
+    .select("*")
+    .in("performance_instance_id", performanceInstanceIds)
+    .order("created_at", { ascending: true });
+
+  if (error) {
+    throw new Error(
+      `Failed to load organization key result progress: ${error.message}`
+    );
+  }
+
+  return ((data ?? []) as KeyResultProgressRecord[]).map(
     mapRecordToKeyResultProgress
   );
 }

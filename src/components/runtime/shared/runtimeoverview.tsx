@@ -5,736 +5,299 @@ import type {
 interface RuntimeOverviewProps {
   dashboard: DashboardData;
   organizationId: string;
+  organizationName: string;
+  organizationLogoUrl?: string | null;
+  performanceMonth: string;
+  lastUpdatedAt: string;
+  primaryColor: string;
+  stickyTopClassName: string;
 }
 
-function formatPercent(
-  value: number
-): string {
+function formatPercent(value: number): string {
   return `${Math.round(value)}%`;
 }
 
-function formatStatus(
-  status: string
-): string {
-  return status.replaceAll(
-    "_",
-    " "
-  );
-}
+function formatPerformanceMonth(value: string): string {
+  const normalized = value.length === 7 ? `${value}-01` : value;
+  const date = new Date(`${normalized.slice(0, 7)}-01T00:00:00Z`);
 
-function getBarWidth(
-  count: number,
-  maximum: number
-): string {
-  if (
-    maximum <= 0 ||
-    count <= 0
-  ) {
-    return "0%";
+  if (Number.isNaN(date.getTime())) {
+    return value;
   }
 
-  return `${Math.round(
-    (count / maximum) * 100
-  )}%`;
+  return new Intl.DateTimeFormat("en-US", {
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(date);
+}
+
+function formatLastUpdated(value: string, timeZone: string): string {
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) {
+    return "Unavailable";
+  }
+
+  return new Intl.DateTimeFormat("en-US", {
+    dateStyle: "medium",
+    timeStyle: "short",
+    timeZone,
+  }).format(date);
 }
 
 export default function RuntimeOverview({
   dashboard,
   organizationId,
+  organizationName,
+  organizationLogoUrl,
+  performanceMonth,
+  lastUpdatedAt,
+  primaryColor,
+  stickyTopClassName,
 }: RuntimeOverviewProps) {
   const isKROrganization =
     organizationId === "717ac467-67e6-40e6-b6e8-16da9c3270c6";
 
-  const isPROrganization =
-    organizationId === "a8bbc3bb-0ae8-437f-baf9-7b0124c61645";
+  const tenantHeaderTextClass = isKROrganization
+    ? "text-[#202020]"
+    : "text-white";
 
-  const statusMaximum =
-    Math.max(
-      ...dashboard.statusCounts.map(
-        (item) =>
-          item.count
-      ),
-      1
-    );
-
-  const scoreMaximum =
-    Math.max(
-      ...dashboard.scoreBuckets.map(
-        (item) =>
-          item.count
-      ),
-      1
-    );
+  const monthTextClass = isKROrganization
+    ? "border-black/15 bg-black/5 text-[#202020]"
+    : "border-white/20 bg-white/10 text-white";
 
   return (
-    <section
-      id="dashboard"
-      className={`
-        scroll-mt-6
-        ${isKROrganization ? "space-y-5 [&_.text-muted-foreground]:!text-[#202020] [&_.text-primary]:!text-[#202020] [&_.text-foreground]:!text-[#202020]" : isPROrganization ? "space-y-7 [&_.bg-card]:!border-[#D7E1DD] [&_.bg-card]:!shadow-[0_10px_30px_rgba(0,0,0,0.22)]" : "space-y-7"}
-      `}
-    >
-
-      {/* ==================================================
-          Dashboard Header
-      ================================================== */}
-
-      <div
-        className={`
-          relative
-          overflow-hidden
-          rounded-2xl
-          border
-          ${isPROrganization ? "border-[#036E61] bg-[#036E61]" : "border-border/80 bg-card"}
-          px-6
-          py-7
-          md:py-8
-          shadow-[0_10px_35px_rgba(8,37,80,0.06)]
-          md:px-8
-        `}
+    <section id="dashboard" className="w-full min-w-0 space-y-4 scroll-mt-40">
+      {/* Sticky organization dashboard heading */}
+      <section
+        className={`sticky z-40 overflow-hidden rounded-xl border border-border/80 bg-card shadow-md ${stickyTopClassName}`}
       >
-
         <div
-          aria-hidden="true"
-          className={`
-            pointer-events-none
-            absolute
-            -right-16
-            -top-20
-            h-48
-            w-48
-            rounded-full
-            ${isPROrganization ? "bg-white/20" : "bg-[#e9f4f8]"}
-            blur-3xl
-          `}
-        />
+          className={`relative overflow-hidden border-b px-4 py-3 sm:px-5 ${isKROrganization ? "text-[#202020]" : "text-white"}`}
+          style={{ backgroundColor: primaryColor, borderColor: primaryColor }}
+        >
+          <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+            <div className="flex min-w-0 flex-1 items-center gap-3">
+              {organizationLogoUrl ? (
+                <div className="flex h-10 max-w-[150px] shrink-0 items-center overflow-hidden rounded-md border border-white/20 bg-white px-2 py-1">
+                  <img
+                    src={organizationLogoUrl}
+                    alt={`${organizationName} logo`}
+                    className="block max-h-8 max-w-[132px] w-auto object-contain"
+                  />
+                </div>
+              ) : null}
+              <div className="min-w-0">
+                <p className={`text-[9px] font-bold uppercase tracking-[0.16em] ${isKROrganization ? "text-[#202020]/75" : "text-white/75"}`}>
+                  {organizationName}
+                </p>
+                <h1 className={`mt-1 text-xl font-black leading-none tracking-tight sm:text-2xl ${tenantHeaderTextClass}`}>
+                  ORGANIZATION DASHBOARD
+                </h1>
+              </div>
+            </div>
 
-        <div className="relative">
+            <div className="flex shrink-0 items-center justify-between gap-3 lg:justify-end">
+              <div className={`rounded-lg border px-3 py-2 ${monthTextClass}`}>
+                <p className={`text-[8px] font-bold uppercase tracking-[0.14em] ${isKROrganization ? "text-[#202020]/70" : "text-white/70"}`}>
+                  Performance Month
+                </p>
+                <p className="mt-1 text-sm font-bold">
+                  {formatPerformanceMonth(performanceMonth)}
+                </p>
+              </div>
+              <div className="flex h-[52px] min-w-[80px] shrink-0 items-center justify-end overflow-hidden">
+                <img
+                  src="/logos/CECleanlogo.png"
+                  alt="CascadEffects"
+                  className="block h-[50px] w-auto max-w-[100px] object-contain"
+                />
+              </div>
+            </div>
+          </div>
+        </div>
 
-          <p
-            className={`
-              text-xs
-              font-bold
-              uppercase
-              tracking-[0.18em]
-              ${isPROrganization ? "text-white/85" : "text-primary"}
-            `}
-          >
-            Organization Dashboard
-          </p>
-
-          <h2
-            className={`
-              mt-2
-              text-3xl
-              font-black
-              tracking-tight
-              ${isPROrganization ? "text-white" : "text-primary"}
-              md:text-4xl
-            `}
-          >
+        <div className="flex flex-wrap items-center justify-between gap-2 bg-card px-4 py-2 sm:px-5">
+          <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-primary">
             Performance Overview
-          </h2>
-
-          <p
-            className={`
-              mt-2
-              max-w-2xl
-              text-sm
-              leading-6
-              ${isPROrganization ? "text-white/90" : "text-muted-foreground"}
-            `}
-          >
-            A live summary of the organization&apos;s
-            current performance execution data.
           </p>
-
+          <p className="text-[10px] font-medium text-muted-foreground">
+            <span className="font-semibold text-foreground">Last Updated:</span>{" "}
+            {formatLastUpdated(lastUpdatedAt, dashboard.organizationTimeZone)}
+          </p>
         </div>
+      </section>
 
-      </div>
-
-
-      {/* ==================================================
-          KPI Cards
-      ================================================== */}
-
-      <div
-        className="
-          grid
-          grid-cols-1
-          gap-4
-          sm:grid-cols-2
-          xl:grid-cols-4
-        "
-      >
-
-        {/* Assignments */}
-
-        <div
-          className="
-            group
-            relative
-            overflow-hidden
-            rounded-2xl
-            border
-            border-border/80
-            bg-card
-            p-5
-            shadow-[0_6px_24px_rgba(8,37,80,0.05)]
-            transition-shadow
-            duration-200
-            hover:shadow-[0_10px_30px_rgba(8,37,80,0.09)]
-          "
-        >
-
-          <div
-            aria-hidden="true"
-            className="
-              absolute
-              inset-x-0
-              top-0
-              h-1
-              bg-primary
-            "
-          />
-
-          <p
-            className="
-              text-xs
-              font-bold
-              uppercase
-              tracking-[0.14em]
-              text-muted-foreground
-            "
-          >
-            Assignments
-          </p>
-
-          <p
-            className="
-              mt-3
-              text-4xl
-              font-black
-              tracking-tight
-              text-primary
-            "
-          >
-            {
-              dashboard.totalAssignments
-            }
-          </p>
-
-          <p
-            className="
-              mt-1
-              text-sm
-              text-muted-foreground
-            "
-          >
-            <span className="font-semibold text-foreground">
-              {
-                dashboard.activeAssignments
-              }
-            </span>{" "}
-            active
-          </p>
-
-        </div>
-
-
-        {/* Performance Instances */}
-
-        <div
-          className="
-            group
-            relative
-            overflow-hidden
-            rounded-2xl
-            border
-            border-border/80
-            bg-card
-            p-5
-            shadow-[0_6px_24px_rgba(8,37,80,0.05)]
-            transition-shadow
-            duration-200
-            hover:shadow-[0_10px_30px_rgba(8,37,80,0.09)]
-          "
-        >
-
-          <div
-            aria-hidden="true"
-            className="
-              absolute
-              inset-x-0
-              top-0
-              h-1
-              bg-[#b4c2d1]
-            "
-          />
-
-          <p
-            className="
-              text-xs
-              font-bold
-              uppercase
-              tracking-[0.14em]
-              text-muted-foreground
-            "
-          >
+      {/* Compact performance summary */}
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <article className="rounded-xl border border-border/80 border-t-2 border-t-primary bg-card px-4 py-3 shadow-sm">
+          <p className="text-[9px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
             Performance Instances
           </p>
-
-          <p
-            className="
-              mt-3
-              text-4xl
-              font-black
-              tracking-tight
-              text-primary
-            "
-          >
-            {
-              dashboard.totalPerformanceInstances
-            }
+          <p className="mt-1 text-2xl font-black leading-none tracking-tight text-primary tabular-nums">
+            {dashboard.totalPerformanceInstances}
           </p>
-
-          <p
-            className="
-              mt-1
-              text-sm
-              text-muted-foreground
-            "
-          >
-            <span className="font-semibold text-foreground">
-              {
-                dashboard.activePerformanceInstances
-              }
-            </span>{" "}
-            active
+          <p className="mt-1 text-[11px] text-muted-foreground">
+            <span className="font-semibold text-foreground">{dashboard.activePerformanceInstances}</span> active
           </p>
+        </article>
 
-        </div>
-
-
-        {/* Average Score */}
-
-        <div
-          className="
-            group
-            relative
-            overflow-hidden
-            rounded-2xl
-            border
-            border-border/80
-            bg-card
-            p-5
-            shadow-[0_6px_24px_rgba(8,37,80,0.05)]
-            transition-shadow
-            duration-200
-            hover:shadow-[0_10px_30px_rgba(8,37,80,0.09)]
-          "
-        >
-
-          <div
-            aria-hidden="true"
-            className="
-              absolute
-              inset-x-0
-              top-0
-              h-1
-              bg-[#e26d5c]
-            "
-          />
-
-          <p
-            className="
-              text-xs
-              font-bold
-              uppercase
-              tracking-[0.14em]
-              text-muted-foreground
-            "
-          >
+        <article className="rounded-xl border border-border/80 border-t-2 border-t-[#B4C2D1] bg-card px-4 py-3 shadow-sm">
+          <p className="text-[9px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
             Average Score
           </p>
-
-          <p
-            className="
-              mt-3
-              text-4xl
-              font-black
-              tracking-tight
-              text-primary
-            "
-          >
-            {
-              formatPercent(
-                dashboard.averageScore
-              )
-            }
+          <p className="mt-1 text-2xl font-black leading-none tracking-tight text-primary tabular-nums">
+            {formatPercent(dashboard.averageScore)}
           </p>
+          <p className="mt-1 text-[11px] text-muted-foreground">Across performance instances</p>
+        </article>
 
-          <p
-            className="
-              mt-1
-              text-sm
-              text-muted-foreground
-            "
-          >
-            Across performance instances
-          </p>
-
-        </div>
-
-
-        {/* Average Progress */}
-
-        <div
-          className="
-            group
-            relative
-            overflow-hidden
-            rounded-2xl
-            border
-            border-border/80
-            bg-card
-            p-5
-            shadow-[0_6px_24px_rgba(8,37,80,0.05)]
-            transition-shadow
-            duration-200
-            hover:shadow-[0_10px_30px_rgba(8,37,80,0.09)]
-          "
-        >
-
-          <div
-            aria-hidden="true"
-            className="
-              absolute
-              inset-x-0
-              top-0
-              h-1
-              bg-[#e9f4f8]
-            "
-          />
-
-          <p
-            className="
-              text-xs
-              font-bold
-              uppercase
-              tracking-[0.14em]
-              text-muted-foreground
-            "
-          >
+        <article className="rounded-xl border border-border/80 border-t-2 border-t-[#E26D5C] bg-card px-4 py-3 shadow-sm">
+          <p className="text-[9px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
             Average Progress
           </p>
-
-          <p
-            className="
-              mt-3
-              text-4xl
-              font-black
-              tracking-tight
-              text-primary
-            "
-          >
-            {
-              formatPercent(
-                dashboard.averageProgress
-              )
-            }
+          <p className="mt-1 text-2xl font-black leading-none tracking-tight text-primary tabular-nums">
+            {formatPercent(dashboard.averageProgress)}
           </p>
+          <p className="mt-1 text-[11px] text-muted-foreground">Monthly execution progress</p>
+        </article>
+      </div>
 
-          <p
-            className="
-              mt-1
-              text-sm
-              text-muted-foreground
-            "
-          >
-            Monthly execution progress
-          </p>
-
+      {/* Performance Attention */}
+      <section className="overflow-hidden rounded-xl border border-border/80 bg-card shadow-sm">
+        <div className="border-b border-border/70 bg-muted/40 px-4 py-3 md:px-5">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <p className="text-[9px] font-bold uppercase tracking-[0.16em] text-primary">
+                Performance Attention
+              </p>
+              <h2 className="mt-1 text-lg font-black tracking-tight text-primary">
+                Off-Track Key Results
+              </h2>
+              <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                Current-month Key Results below their expected performance standing.
+              </p>
+            </div>
+            <div className="flex shrink-0 items-center gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-red-800">
+              <span className="text-2xl font-black leading-none tabular-nums">
+                {dashboard.offTrackKeyResults.length}
+              </span>
+              <span className="text-[10px] font-bold leading-tight">Off-track<br />KRs</span>
+            </div>
+          </div>
         </div>
 
-      </div>
-
-
-      {/* ==================================================
-          Distribution Panels
-      ================================================== */}
-
-      <div
-        className="
-          grid
-          gap-5
-          lg:grid-cols-2
-        "
-      >
-
-        {/* ==================================================
-            Performance Status
-        ================================================== */}
-
-        <section
-          className="
-            rounded-2xl
-            border
-            border-border/80
-            bg-card
-            p-6
-            md:p-7
-            shadow-[0_8px_30px_rgba(8,37,80,0.05)]
-          "
-        >
-
-          <div>
-
-            <p
-              className="
-                text-xs
-                font-bold
-                uppercase
-                tracking-[0.16em]
-                text-primary
-              "
-            >
-              Lifecycle
+        {dashboard.offTrackKeyResults.length === 0 ? (
+          <div className="px-5 py-8 text-center">
+            <p className="text-sm font-semibold text-foreground">No off-track Key Results found.</p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Current-month Key Results with recorded actual values are meeting their expected standing.
             </p>
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[900px] text-left text-sm">
+              <thead className="bg-muted/30 text-[10px] uppercase tracking-wide text-muted-foreground">
+                <tr>
+                  <th className="px-4 py-3 font-bold">Member</th>
+                  <th className="px-4 py-3 font-bold">Objective</th>
+                  <th className="px-4 py-3 font-bold">Key Result</th>
+                  <th className="px-4 py-3 font-bold">Current Standing</th>
+                  <th className="px-4 py-3 font-bold">Target</th>
+                  <th className="px-4 py-3 font-bold">Score</th>
+                  <th className="px-4 py-3 font-bold">Month</th>
+                </tr>
+              </thead>
+              <tbody>
+                {dashboard.offTrackKeyResults.map((item) => (
+                  <tr key={item.id} className="border-t border-border/60 transition-colors hover:bg-muted/30">
+                    <td className="px-4 py-3 font-semibold !text-black">{item.memberName}</td>
+                    <td className="px-4 py-3 !text-black">{item.objectiveTitle}</td>
+                    <td className="px-4 py-3">
+                      <a href={item.href} className="font-semibold text-primary underline-offset-4 hover:underline">{item.keyResultTitle}</a>
+                    </td>
+                    <td className="px-4 py-3 font-semibold text-foreground">{item.currentValue ?? "No value"}</td>
+                    <td className="px-4 py-3 text-foreground">{item.target ?? "—"}</td>
+                    <td className="px-4 py-3">
+                      <span className="inline-flex rounded-full bg-red-100 px-2.5 py-1 text-xs font-bold text-red-800">
+                        {Math.round(item.score ?? 0)}%
+                      </span>
+                    </td>
+                    <td className="px-4 py-3 text-muted-foreground">{item.performanceMonth.slice(0, 7)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
 
-            <h3
-              className="
-                mt-2
-                text-xl
-                font-black
-                tracking-tight
-                text-primary
-              "
-            >
-              Performance Status
-            </h3>
+      {/* Weekly Update Monitoring */}
+      <section className="overflow-hidden rounded-xl border border-border/80 bg-card shadow-sm">
+        <div className="border-b border-border/70 bg-muted/40 px-4 py-3 md:px-5">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <p className="text-[9px] font-bold uppercase tracking-[0.16em] text-primary">
+                Weekly Update Monitoring
+              </p>
+              <h2 className="mt-1 text-lg font-black tracking-tight text-primary">
+                Key Results Not Updated This Week
+              </h2>
+              <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                Monday through Sunday, based on the organization&apos;s configured timezone. Only actual performance-value changes count as updates.
+              </p>
+            </div>
+            <div className="flex shrink-0 items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-amber-900">
+              <span className="text-2xl font-black leading-none tabular-nums">
+                {dashboard.notUpdatedKeyResults.length}
+              </span>
+              <span className="text-[10px] font-bold leading-tight">KRs needing<br />review</span>
+            </div>
+          </div>
+        </div>
 
-            <p
-              className="
-                mt-1
-                text-sm
-                leading-6
-                text-muted-foreground
-              "
-            >
-              Current lifecycle distribution.
+        {dashboard.notUpdatedKeyResults.length === 0 ? (
+          <div className="px-5 py-8 text-center">
+            <p className="text-sm font-semibold text-foreground">
+              All current-month Key Results have a tracked update this week.
             </p>
-
           </div>
-
-
-          <div className="mt-7 space-y-5">
-
-            {
-              dashboard.statusCounts.map(
-                (item) => (
-                  <div
-                    key={
-                      item.status
-                    }
-                    className="space-y-2"
-                  >
-
-                    <div
-                      className="
-                        flex
-                        items-center
-                        justify-between
-                        gap-4
-                        text-sm
-                      "
-                    >
-
-                      <span className="capitalize text-foreground">
-                        {
-                          formatStatus(
-                            item.status
-                          )
-                        }
-                      </span>
-
-                      <span className="font-bold text-primary">
-                        {
-                          item.count
-                        }
-                      </span>
-
-                    </div>
-
-                    <div
-                      className="
-                        h-2
-                        overflow-hidden
-                        rounded-full
-                        bg-[#e9f4f8]
-                      "
-                    >
-
-                      <div
-                        className="
-                          h-full
-                          rounded-full
-                          bg-primary
-                          transition-all
-                          duration-500
-                        "
-                        style={{
-                          width:
-                            getBarWidth(
-                              item.count,
-                              statusMaximum
-                            ),
-                        }}
-                      />
-
-                    </div>
-
-                  </div>
-                )
-              )
-            }
-
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[760px] text-left text-sm">
+              <thead className="bg-muted/30 text-[10px] uppercase tracking-wide text-muted-foreground">
+                <tr>
+                  <th className="px-4 py-3 font-bold">Member</th>
+                  <th className="px-4 py-3 font-bold">Objective</th>
+                  <th className="px-4 py-3 font-bold">Key Result</th>
+                  <th className="px-4 py-3 font-bold">Current Standing</th>
+                  <th className="px-4 py-3 font-bold">Last Performance Update</th>
+                </tr>
+              </thead>
+              <tbody>
+                {dashboard.notUpdatedKeyResults.map((item) => (
+                  <tr key={`${item.memberId}-${item.id}`} className="border-t border-border/60 transition-colors hover:bg-muted/30">
+                    <td className="px-4 py-3 font-semibold !text-black">{item.memberName}</td>
+                    <td className="px-4 py-3 !text-black">{item.objectiveTitle}</td>
+                    <td className="px-4 py-3">
+                      <a href={item.href} className="font-semibold text-primary underline-offset-4 hover:underline">{item.keyResultTitle}</a>
+                    </td>
+                    <td className="px-4 py-3 text-foreground">{item.currentValue ?? "No value entered"}</td>
+                    <td className="px-4 py-3 text-muted-foreground">
+                      {item.valueUpdatedAt
+                        ? new Date(item.valueUpdatedAt).toLocaleString(undefined, {
+                            timeZone: dashboard.organizationTimeZone,
+                          })
+                        : "Never"}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
-
-        </section>
-
-
-        {/* ==================================================
-            Score Distribution
-        ================================================== */}
-
-        <section
-          className="
-            rounded-2xl
-            border
-            border-border/80
-            bg-card
-            p-6
-            md:p-7
-            shadow-[0_8px_30px_rgba(8,37,80,0.05)]
-          "
-        >
-
-          <div>
-
-            <p
-              className="
-                text-xs
-                font-bold
-                uppercase
-                tracking-[0.16em]
-                text-primary
-              "
-            >
-              Performance Quality
-            </p>
-
-            <h3
-              className="
-                mt-2
-                text-xl
-                font-black
-                tracking-tight
-                text-primary
-              "
-            >
-              Score Distribution
-            </h3>
-
-            <p
-              className="
-                mt-1
-                text-sm
-                leading-6
-                text-muted-foreground
-              "
-            >
-              Performance instances grouped by score.
-            </p>
-
-          </div>
-
-
-          <div className="mt-7 space-y-5">
-
-            {
-              dashboard.scoreBuckets.map(
-                (bucket) => (
-                  <div
-                    key={
-                      bucket.label
-                    }
-                    className="space-y-2"
-                  >
-
-                    <div
-                      className="
-                        flex
-                        items-center
-                        justify-between
-                        gap-4
-                        text-sm
-                      "
-                    >
-
-                      <span className="text-foreground">
-                        {
-                          bucket.label
-                        }
-                      </span>
-
-                      <span className="font-bold text-primary">
-                        {
-                          bucket.count
-                        }
-                      </span>
-
-                    </div>
-
-                    <div
-                      className="
-                        h-2
-                        overflow-hidden
-                        rounded-full
-                        bg-[#e9f4f8]
-                      "
-                    >
-
-                      <div
-                        className="
-                          h-full
-                          rounded-full
-                          bg-[#b4c2d1]
-                          transition-all
-                          duration-500
-                        "
-                        style={{
-                          width:
-                            getBarWidth(
-                              bucket.count,
-                              scoreMaximum
-                            ),
-                        }}
-                      />
-
-                    </div>
-
-                  </div>
-                )
-              )
-            }
-
-          </div>
-
-        </section>
-
-      </div>
-
+        )}
+      </section>
     </section>
   );
 }

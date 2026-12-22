@@ -450,12 +450,15 @@ export default function RuntimeNavigation({
      Dashboard URL
   ======================================================== */
 
-  const dashboardHref =
-    buildRuntimeHref(
+  const dashboardHref = (() => {
+    const params = new URLSearchParams({
       organizationId,
-      undefined,
-      performanceMonth
-    );
+      performanceMonth,
+      dashboard: "1",
+    });
+
+    return `/runtime?${params.toString()}`;
+  })();
 
   /* ========================================================
      Unified Runtime Tab Order
@@ -696,10 +699,10 @@ export default function RuntimeNavigation({
           "
         >
           <Image
-            src={organizationLogoUrl || "/logos/headwaterswhite.png"}
-            alt={organizationLogoUrl ? "Organization logo" : "Headwaters"}
-            width={organizationLogoUrl ? 212 : 180}
-            height={organizationLogoUrl ? 52 : 60}
+            src="/logos/headwaterswhite.png"
+            alt="Headwaters"
+            width={180}
+            height={60}
             priority
             className={`
               max-w-[300px]
@@ -725,7 +728,8 @@ export default function RuntimeNavigation({
             ) {
               const isSelected =
                 !selectedSubjectId &&
-                !selectedRuntimeTab;
+                !selectedRuntimeTab &&
+                !selectedSharedIdentityKey;
 
               return (
                 <a

@@ -2323,3 +2323,99 @@ async function getNextInitiativePosition(
   ) + 1;
 
 }
+
+/* ==========================================================
+   Load Member OKRs For Multiple Memberships
+   ----------------------------------------------------------
+   Dashboard read model. Loads active membership OKR
+   definitions in bulk without creating Runtime instances.
+========================================================== */
+
+export async function loadMemberOKRsForMemberships(
+  organizationId: string,
+  membershipIds: string[]
+): Promise<Map<string, MemberObjective[]>> {
+  const result = new Map<string, MemberObjective[]>();
+
+  if (membershipIds.length === 0) {
+    return result;
+  }
+
+  const { data: membershipRows, error: membershipError } = await supabase
+    .from("organization_memberships")
+    .select("id")
+    .eq("organization_id", organizationId)
+    .in("id", membershipIds);
+
+  if (membershipError) {
+    throw new Error(
+      `Failed to validate dashboard memberships: ${membershipError.message}`
+    );
+  }
+
+  const validMembershipIds = (membershipRows ?? []).map(
+    (row: { id: string }) => row.id
+  );
+
+  if (validMembershipIds.length === 0) {
+    return result;
+  }
+
+  const { data: objectiveRows, error: objectiveError } = await supabase
+    .from("member_objectives")
+    .select("*")
+    .in("organization_membership_id", validMembershipIds)
+    .order("position", { ascending: true });
+
+  if (objectiveError) {
+    throw new Error(
+      `Failed to load dashboard member objectives: ${objectiveError.message}`
+    );
+  }
+
+  const objectives = ((objectiveRows ?? []) as MemberObjectiveRecord[]).map(
+    mapObjective
+  );
+
+  if (objectives.length === 0) {
+    return result;
+  }
+
+  const objectiveIds = objectives.map((objective) => objective.id);
+  const { data: keyResultRows, error: keyResultError } = await supabase
+    .from("member_key_results")
+    .select("*")
+    .in("member_objective_id", objectiveIds)
+    .order("position", { ascending: true });
+
+  if (keyResultError) {
+    throw new Error(
+      `Failed to load dashboard member key results: ${keyResultError.message}`
+    );
+  }
+
+  const keyResults = ((keyResultRows ?? []) as MemberKeyResultRecord[]).map(
+    mapKeyResult
+  );
+  const keyResultsByObjective = new Map<string, MemberKeyResult[]>();
+
+  for (const keyResult of keyResults) {
+    const rows = keyResultsByObjective.get(keyResult.memberObjectiveId) ?? [];
+    rows.push(keyResult);
+    keyResultsByObjective.set(keyResult.memberObjectiveId, rows);
+  }
+
+  const objectivesByMembership = new Map<string, MemberObjective[]>();
+  for (const objective of objectives) {
+    objective.keyResults = keyResultsByObjective.get(objective.id) ?? [];
+    const rows = objectivesByMembership.get(objective.organizationMembershipId) ?? [];
+    rows.push(objective);
+    objectivesByMembership.set(objective.organizationMembershipId, rows);
+  }
+
+  for (const membershipId of validMembershipIds) {
+    result.set(membershipId, objectivesByMembership.get(membershipId) ?? []);
+  }
+
+  return result;
+}

@@ -71,4 +71,7 @@ export interface KeyResultProgress {
   createdAt: string;
 
   updatedAt: string;
+
+  /** Timestamp of the last meaningful current-value change. */
+  valueUpdatedAt?: string | null;
 }

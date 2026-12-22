@@ -43,6 +43,7 @@ import { getOrganization } from "@/services/organization.service";
 import { listUserManagementRecords } from "@/services/user.service";
 
 import { loadDashboard } from "@/services/dashboard.service";
+import { loadAllRetainSharedPerformanceIdentities } from "@/services/retainsharedperformanceidentityservice";
 
 import { loadRuntimeNavigationTabs } from "@/services/runtimenavigation.service";
 
@@ -119,6 +120,8 @@ interface RuntimePageProps {
     performanceMonth?: string;
 
     runtimeTab?: string;
+
+    dashboard?: string;
 
     clientPerformanceClientId?: string;
 
@@ -1000,7 +1003,12 @@ export default async function RuntimePage({
 
    */
 
-  if (!params.subjectId && !params.runtimeTab && !params.sharedIdentityKey) {
+  if (
+    !params.subjectId &&
+    !params.runtimeTab &&
+    !params.sharedIdentityKey &&
+    params.dashboard !== "1"
+  ) {
 
     const hasSavedNavigationConfiguration =
 
@@ -2668,59 +2676,62 @@ export default async function RuntimePage({
 
     // Dashboard data is only required by the organization Dashboard.
     // Individual Member Runtime does not render RuntimeOverview.
-    const dashboard = await loadDashboard(organization.id);
+    // Resolve RETAIN's canonical shared identity IDs, keys, and display names
+    // in this Server Component. The dashboard service remains client-safe and
+    // receives only the plain identity data needed to build report rows.
+    const retainIdentityContexts = isRetainOrganization
+      ? await loadAllRetainSharedPerformanceIdentities()
+      : [];
+
+    const dashboard = await loadDashboard(
+      organization.id,
+      performanceMonth,
+      organization.timezone,
+      members,
+      retainIdentityContexts.map(({ identity }) => ({
+        id: identity.id,
+        identityKey: identity.identity_key,
+        displayName: identity.display_name,
+      }))
+    );
+
+    const hasRuntimeTopBar = canReturnToOrgAdmin || isPlatformSuperAdmin;
+    const navigationStickyTop = hasRuntimeTopBar ? "top-[61px]" : "top-0";
 
     return (
-
       <main
-
         style={runtimeBrandStyle}
-
-        className={`
-
-          ${runtimeThemeClassName}
-
-          min-h-screen
-
-          w-full
-
-          ${isKROrganization || isPROrganization ? "max-w-none bg-background" : "mx-auto max-w-[1500px]"}
-
-          space-y-6
-
-          px-4
-
-          py-6
-
-          sm:px-6
-
-          lg:px-8
-
-          xl:px-10
-
-        `}
-
+        className={`${runtimeThemeClassName} min-h-screen w-full max-w-none space-y-4 bg-background px-3 py-4 sm:px-4 lg:px-5`}
       >
-
         <OrgAdminReturnBar
-
           organizationId={organization.id}
-
           visible={canReturnToOrgAdmin}
+          showSuperAdmin={isPlatformSuperAdmin}
+        />
 
-        showSuperAdmin={isPlatformSuperAdmin}
-/>
+        <div className={`sticky ${navigationStickyTop} z-50`}>
+          <RuntimeNavigation {...runtimeNavigationProps} />
+        </div>
 
-
-
-        <RuntimeNavigation {...runtimeNavigationProps} />
-
-
-
-        <RuntimeOverview dashboard={dashboard} organizationId={organization.id} />
-
+        <RuntimeOverview
+            dashboard={dashboard}
+            organizationId={organization.id}
+            organizationName={organization.company_name}
+            organizationLogoUrl={
+              isKROrganization
+                ? "/logos/kirkland-redmond.webp"
+                : organization.logo_url
+            }
+            performanceMonth={performanceMonth}
+            lastUpdatedAt={new Date().toISOString()}
+            primaryColor={runtimePrimaryColor}
+            stickyTopClassName={
+              hasRuntimeTopBar
+                ? "top-[170px] md:top-[131px]"
+                : "top-[109px] md:top-[70px]"
+            }
+          />
       </main>
-
     );
 
   }

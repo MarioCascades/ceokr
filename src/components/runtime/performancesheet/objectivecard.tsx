@@ -134,7 +134,9 @@ export default function ObjectiveCard({
     <section className={`overflow-hidden rounded-2xl ${
       organizationId === "717ac467-67e6-40e6-b6e8-16da9c3270c6"
         ? "kr-objective-card border-0 bg-[#303030] shadow-lg"
-        : "border-2 bg-card shadow-sm"
+        : organizationId === "a8bbc3bb-0ae8-437f-baf9-7b0124c61645"
+          ? "border-2 bg-card text-[#272D2C] shadow-sm"
+          : "border-2 bg-card shadow-sm"
     }`}>
 
       {/* ====================================================
@@ -273,12 +275,21 @@ export default function ObjectiveCard({
                     key={
                       keyResult.id
                     }
-                    className={`rounded-lg bg-white shadow-sm ${
+                    id={`key-result-${keyResult.id}`}
+                    className={`scroll-mt-24 rounded-lg bg-white shadow-sm ${
                       organizationId === "717ac467-67e6-40e6-b6e8-16da9c3270c6"
                         ? "kr-objective-key-result border-0"
                         : "border-2 border-gray-300"
                     }`}
                   >
+
+                    {keyResult.sourceKeyResultId ? (
+                      <span
+                        id={`source-key-result-${keyResult.sourceKeyResultId}`}
+                        className="block scroll-mt-24"
+                        aria-hidden="true"
+                      />
+                    ) : null}
 
                     <KeyResultRow
 

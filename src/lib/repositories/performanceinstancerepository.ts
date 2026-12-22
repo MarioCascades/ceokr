@@ -20,6 +20,8 @@ interface PerformanceInstanceRecord {
 
   member_id: string | null;
 
+  performance_identity_id: string | null;
+
   performance_month: string;
 
   overall_score: number;
@@ -69,6 +71,10 @@ function mapRecordToPerformanceInstance(
 
     memberId:
       record.member_id ??
+      undefined,
+
+    performanceIdentityId:
+      record.performance_identity_id ??
       undefined,
 
     performanceMonth:
@@ -143,6 +149,10 @@ export async function createPerformanceInstance(
 
         member_id:
           performanceInstance.memberId ??
+          null,
+
+        performance_identity_id:
+          performanceInstance.performanceIdentityId ??
           null,
 
         performance_month:
