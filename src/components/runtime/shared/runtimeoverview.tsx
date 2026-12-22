@@ -59,6 +59,9 @@ export default function RuntimeOverview({
   const isKROrganization =
     organizationId === "717ac467-67e6-40e6-b6e8-16da9c3270c6";
 
+  const isPROrganization =
+    organizationId === "a8bbc3bb-0ae8-437f-baf9-7b0124c61645";
+
   const tenantHeaderTextClass = isKROrganization
     ? "text-[#202020]"
     : "text-white";
@@ -217,8 +220,8 @@ export default function RuntimeOverview({
                     <td className="px-4 py-3">
                       <a href={item.href} className="font-semibold text-primary underline-offset-4 hover:underline">{item.keyResultTitle}</a>
                     </td>
-                    <td className="px-4 py-3 font-semibold text-foreground">{item.currentValue ?? "No value"}</td>
-                    <td className="px-4 py-3 text-foreground">{item.target ?? "—"}</td>
+                    <td className={`px-4 py-3 font-semibold ${isPROrganization ? "!text-[#272D2C]" : "text-foreground"}`}>{item.currentValue ?? "No value"}</td>
+                    <td className={`px-4 py-3 ${isPROrganization ? "!text-[#272D2C]" : "text-foreground"}`}>{item.target ?? "—"}</td>
                     <td className="px-4 py-3">
                       <span className="inline-flex rounded-full bg-red-100 px-2.5 py-1 text-xs font-bold text-red-800">
                         {Math.round(item.score ?? 0)}%
@@ -283,7 +286,7 @@ export default function RuntimeOverview({
                     <td className="px-4 py-3">
                       <a href={item.href} className="font-semibold text-primary underline-offset-4 hover:underline">{item.keyResultTitle}</a>
                     </td>
-                    <td className="px-4 py-3 text-foreground">{item.currentValue ?? "No value entered"}</td>
+                    <td className={`px-4 py-3 ${isPROrganization ? "!text-[#272D2C]" : "text-foreground"}`}>{item.currentValue ?? "No value entered"}</td>
                     <td className="px-4 py-3 text-muted-foreground">
                       {item.valueUpdatedAt
                         ? new Date(item.valueUpdatedAt).toLocaleString(undefined, {
