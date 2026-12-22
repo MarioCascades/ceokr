@@ -110,7 +110,7 @@ export default async function LoginPage({
         >
 
           <Image
-            src="/logos/headwaters.png"
+            src="/logos/headwaters-logo-navy.webp"
             alt="Headwaters by CascadEffects"
             width={1200}
             height={400}
@@ -395,6 +395,35 @@ export default async function LoginPage({
         >
           Headwaters - CascadEffects Performance Platform
         </p>
+
+
+        {/* ==================================================
+            CascadEffects Corporate Brand
+        ================================================== */}
+
+        <div
+          className="
+            mt-5
+            flex
+            justify-center
+          "
+        >
+
+          <Image
+            src="/logos/CECleanlogoNavy.webp"
+            alt="CascadEffects"
+            width={620}
+            height={180}
+            priority
+            className="
+              h-auto
+              w-full
+              max-w-[130px]
+              object-contain
+            "
+          />
+
+        </div>
 
       </div>
 

@@ -86,7 +86,7 @@ export default function RoleEntryLaunchpad({
         >
 
           <Image
-            src="/logos/CECleanlogo.png"
+            src="/logos/CECleanlogo.webp"
             alt="CascadEffects"
             width={170}
             height={133}

@@ -15,7 +15,7 @@ import {
 
 import RuntimeNavigationSettings from "@/components/admin/organization/runtimenavigationsettings";
 
-const CASCADEFFECTS_DEFAULT_LOGO = "/logos/CECleanlogo.png";
+const CASCADEFFECTS_DEFAULT_LOGO = "/logos/CECleanlogo.webp";
 
 type OrganizationSettingsState = {
   organizationName: string;

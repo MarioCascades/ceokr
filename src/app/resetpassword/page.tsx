@@ -94,7 +94,7 @@ export default async function ResetPasswordPage({
         >
 
           <Image
-            src="/logos/CECleanlogo.png"
+            src="/logos/CECleanlogo.webp"
             alt="CascadEffects"
             width={180}
             height={141}

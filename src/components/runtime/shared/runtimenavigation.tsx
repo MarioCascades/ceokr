@@ -699,7 +699,7 @@ export default function RuntimeNavigation({
           "
         >
           <Image
-            src="/logos/headwaterswhite.png"
+            src="/logos/headwaters-logo-navy.webp"
             alt="Headwaters"
             width={180}
             height={60}

@@ -869,7 +869,7 @@ export default function AgendaOperationalWorkspace({
             {(
               organizationLogoUrl ||
               (organizationName.trim().toLowerCase() === "cascadeffects"
-                ? "/logos/CECleanlogo.png"
+                ? "/logos/CECleanlogo.webp"
                 : null)
             ) ? (
               <div className="relative flex h-10 w-[112px] shrink-0 items-center justify-end sm:h-12 sm:w-[132px]">
@@ -877,7 +877,7 @@ export default function AgendaOperationalWorkspace({
                   src={
                     organizationLogoUrl ||
                     (organizationName.trim().toLowerCase() === "cascadeffects"
-                      ? "/logos/CECleanlogo.png"
+                      ? "/logos/CECleanlogo.webp"
                       : "")
                   }
                   alt={`${organizationName} logo`}

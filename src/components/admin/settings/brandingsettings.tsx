@@ -12,7 +12,7 @@ type BrandingSettingsProps = {
   onAccentColorChange: (value: string) => void;
 };
 
-const DEFAULT_LOGO = "/logos/CECleanlogo.png";
+const DEFAULT_LOGO = "/logos/CECleanlogo.webp";
 
 export default function BrandingSettings({
   logoUrl,
@@ -139,7 +139,7 @@ export default function BrandingSettings({
           <div className="mt-4 rounded-md border border-[#B4C2D1]/50 bg-[#E9F4F8] px-4 py-3">
             <p className="text-xs leading-5 text-[#272D2C]/70">
               The CascadEffects default logo is currently{" "}
-              <span className="font-bold">CECleanlogo.png</span>. A selected
+              <span className="font-bold">CECleanlogo.webp</span>. A selected
               image is previewed locally for this development stage. Permanent
               platform storage will be connected when the platform persistence
               and authentication layers are implemented.

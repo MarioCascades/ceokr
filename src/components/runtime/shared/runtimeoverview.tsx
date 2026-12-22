@@ -112,7 +112,7 @@ export default function RuntimeOverview({
               </div>
               <div className="flex h-[52px] min-w-[80px] shrink-0 items-center justify-end overflow-hidden">
                 <img
-                  src="/logos/CECleanlogo.png"
+                  src="/logos/CECleanlogo.webp"
                   alt="CascadEffects"
                   className="block h-[50px] w-auto max-w-[100px] object-contain"
                 />

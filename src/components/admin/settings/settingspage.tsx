@@ -7,7 +7,7 @@ import BrandingSettings from "@/components/admin/settings/brandingsettings";
 
 const STORAGE_KEY = "ce-super-admin-settings";
 
-const DEFAULT_LOGO = "/logos/CECleanlogo.png";
+const DEFAULT_LOGO = "/logos/CECleanlogo.webp";
 
 type SettingsState = {
   timezone: string;

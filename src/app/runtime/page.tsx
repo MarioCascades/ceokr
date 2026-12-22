@@ -2209,7 +2209,7 @@ export default async function RuntimePage({
 
                   <img
 
-                    src="/logos/CECleanlogo.png"
+                    src="/logos/CECleanlogo.webp"
 
                     alt="CascadEffects"
 

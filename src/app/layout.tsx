@@ -21,7 +21,7 @@ const khula = Khula({
 });
 
 export const metadata: Metadata = {
-  title: "CascadEffects Performance Platform",
+  title: "Headwaters - CascadEffects Performance Platform",
   description: "Performance management powered by CascadEffects.",
 };
 

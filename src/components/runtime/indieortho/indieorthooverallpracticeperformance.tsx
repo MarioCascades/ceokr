@@ -223,7 +223,7 @@ export default function IndieOrthoOverallPracticePerformance({
 
           <div className="flex flex-1 items-center justify-end">
             <Image
-              src="/logos/CECleanlogo.png"
+              src="/logos/CECleanlogo.webp"
               alt="CascadEffects"
               width={150}
               height={48}

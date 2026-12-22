@@ -748,7 +748,7 @@ export default function ClientPerformanceWorkspace({
               </div>
             </div>
             <div className="flex h-10 shrink-0 items-center justify-end overflow-hidden">
-              <img src="/logos/CECleanlogo.png" alt="CascadEffects" className="block h-10 w-auto max-w-[88px] object-contain" />
+              <img src="/logos/CECleanlogo.webp" alt="CascadEffects" className="block h-10 w-auto max-w-[88px] object-contain" />
             </div>
           </div>
         </div>

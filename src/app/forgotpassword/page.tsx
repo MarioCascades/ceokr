@@ -107,7 +107,7 @@ export default async function ForgotPasswordPage({
         >
 
           <Image
-            src="/logos/CECleanlogo.png"
+            src="/logos/CECleanlogo.webp"
             alt="CascadEffects"
             width={180}
             height={141}

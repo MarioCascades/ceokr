@@ -284,7 +284,7 @@ export default function RuntimeHeader({
               "
             >
               <img
-                src="/logos/CECleanlogo.png"
+                src="/logos/CECleanlogo.webp"
                 alt="CascadEffects"
                 className="
                   block

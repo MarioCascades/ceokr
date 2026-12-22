@@ -76,26 +76,30 @@ export default function SuperAdminLaunchpad({
           max-w-6xl
         "
       >
-        {/* Brand */}
+        {/* Platform and Corporate Brand */}
         <div
           className="
             mb-8
             flex
+            flex-col
+            items-center
             justify-center
+            gap-3
           "
         >
           <Image
-            src="/logos/CECleanlogo.png"
-            alt="CascadEffects"
-            width={170}
-            height={133}
+            src="/logos/headwaters-stacked-navy.webp"
+            alt="Headwaters"
+            width={180}
+            height={180}
             priority
             className="
               h-auto
-              w-[170px]
+              w-[150px]
               object-contain
             "
           />
+
         </div>
 
         {/* Welcome */}
@@ -348,6 +352,22 @@ export default function SuperAdminLaunchpad({
         >
           Platform access is determined by
           your CascadEffects account authority.
+        </div>
+
+        {/* CascadEffects Corporate Brand */}
+        <div className="mt-5 flex justify-center">
+          <Image
+            src="/logos/CECleanlogoNavy.webp"
+            alt="CascadEffects"
+            width={150}
+            height={117}
+            priority
+            className="
+              h-auto
+              w-[125px]
+              object-contain
+            "
+          />
         </div>
       </div>
     </main>
