@@ -16,6 +16,28 @@ import {
   findPerformanceInstanceKeyResults,
 } from "@/lib/repositories/performanceinstancekeyresultrepository";
 
+
+function normalizeActualValue(value: number | string): string {
+  const text = String(value).trim();
+  if (!text) return "";
+
+  const numericText = text
+    .replace(/^\$/, "")
+    .replace(/,/g, "")
+    .replace(/%$/, "")
+    .trim();
+  const numeric = Number(numericText);
+
+  return Number.isFinite(numeric) ? `number:${numeric}` : `text:${text}`;
+}
+
+function actualValueChanged(
+  previousValue: number | string,
+  nextValue: number | string
+): boolean {
+  return normalizeActualValue(previousValue) !== normalizeActualValue(nextValue);
+}
+
 export interface UpdateKeyResultProgressInput {
   organizationId: string;
   performanceInstanceId: string;
@@ -65,6 +87,12 @@ export async function updateRuntimeKeyResultProgress(
   const updatedProgress = await updateKeyResultProgress({
     ...existingProgress,
     currentValue: input.currentValue,
+    valueUpdatedAt: actualValueChanged(
+      existingProgress.currentValue,
+      input.currentValue
+    )
+      ? new Date().toISOString()
+      : existingProgress.valueUpdatedAt ?? null,
     score: input.score,
     confidence: existingProgress.confidence,
     employeeComment: input.employeeComment,

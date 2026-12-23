@@ -17,6 +17,36 @@ function formatPercent(value: number): string {
   return `${Math.round(value)}%`;
 }
 
+function formatKeyResultValue(
+  value: number | string | null,
+  measurementType?: "percentage" | "numeric" | "financial"
+): string {
+  if (value === null || value === undefined) return "—";
+
+  const text = String(value).trim();
+  if (!text) return "—";
+
+  if (measurementType === "financial" || text.startsWith("$")) {
+    const numericText = text.replace(/^\$/, "").replace(/,/g, "").trim();
+    const numericValue = Number(numericText);
+
+    if (Number.isFinite(numericValue)) {
+      return `$${numericValue.toLocaleString("en-US", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      })}`;
+    }
+
+    return text.startsWith("$") ? text : `$${text}`;
+  }
+
+  if (measurementType === "percentage") {
+    return text.endsWith("%") ? text : `${text}%`;
+  }
+
+  return text;
+}
+
 function formatPerformanceMonth(value: string): string {
   const normalized = value.length === 7 ? `${value}-01` : value;
   const date = new Date(`${normalized.slice(0, 7)}-01T00:00:00Z`);
@@ -220,8 +250,8 @@ export default function RuntimeOverview({
                     <td className="px-4 py-3">
                       <a href={item.href} className="font-semibold text-primary underline-offset-4 hover:underline">{item.keyResultTitle}</a>
                     </td>
-                    <td className={`px-4 py-3 font-semibold ${isPROrganization ? "!text-[#272D2C]" : "text-foreground"}`}>{item.currentValue ?? "No value"}</td>
-                    <td className={`px-4 py-3 ${isPROrganization ? "!text-[#272D2C]" : "text-foreground"}`}>{item.target ?? "—"}</td>
+                    <td className={`px-4 py-3 font-semibold ${isPROrganization ? "!text-[#272D2C]" : "text-foreground"}`}>{formatKeyResultValue(item.currentValue, item.measurementType)}</td>
+                    <td className={`px-4 py-3 ${isPROrganization ? "!text-[#272D2C]" : "text-foreground"}`}>{formatKeyResultValue(item.target, item.measurementType)}</td>
                     <td className="px-4 py-3">
                       <span className="inline-flex rounded-full bg-red-100 px-2.5 py-1 text-xs font-bold text-red-800">
                         {Math.round(item.score ?? 0)}%

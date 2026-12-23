@@ -27,6 +27,28 @@ import {
    Runtime Performance Sheet Draft
 ========================================================== */
 
+
+function normalizeActualValue(value: number | string): string {
+  const text = String(value).trim();
+  if (!text) return "";
+
+  const numericText = text
+    .replace(/^\$/, "")
+    .replace(/,/g, "")
+    .replace(/%$/, "")
+    .trim();
+  const numeric = Number(numericText);
+
+  return Number.isFinite(numeric) ? `number:${numeric}` : `text:${text}`;
+}
+
+function actualValueChanged(
+  previousValue: number | string,
+  nextValue: number | string
+): boolean {
+  return normalizeActualValue(previousValue) !== normalizeActualValue(nextValue);
+}
+
 export interface SaveRuntimePerformanceKeyResultInput {
   /*
    * This value is retained in the Runtime draft contract
@@ -408,6 +430,11 @@ export async function saveRuntimePerformanceSheet(
 
         currentValue:
           draft.currentValue,
+
+        valueUpdatedAt:
+          actualValueChanged(progress.currentValue, draft.currentValue)
+            ? new Date().toISOString()
+            : progress.valueUpdatedAt ?? null,
 
         score:
           scoreToPersist,

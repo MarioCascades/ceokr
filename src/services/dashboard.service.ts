@@ -38,6 +38,10 @@ import type {
   PerformanceInstance,
 } from "@/lib/domain/performanceinstance";
 
+import {
+  calculateRuntimeKeyResultScore,
+} from "@/lib/runtime/keyresultscoring";
+
 const RETAIN_ORGANIZATION_ID = "9e8ff22d-8d6e-4c2d-9b88-b4bd56fe29ac";
 
 export interface DashboardRetainSharedIdentity {
@@ -86,6 +90,7 @@ export interface DashboardKeyResultRow {
   keyResultTitle: string;
   currentValue: number | string | null;
   target: number | string | null;
+  measurementType?: "percentage" | "numeric" | "financial";
   score: number | null;
   performanceMonth: string;
   valueUpdatedAt: string | null;
@@ -611,8 +616,22 @@ export async function loadDashboard(
 
     const progress = progressMap.get(keyResult.id);
     const currentValue = progress ? toDisplayValue(progress.currentValue) : null;
+    const targetValue = toDisplayValue(keyResult.target);
     const valueUpdatedAt = progress?.valueUpdatedAt ?? null;
     const actualExists = hasActualValue(currentValue);
+    const calculatedDashboardScore =
+      keyResult.scoringMethod !== "display_only" &&
+      actualExists &&
+      (typeof currentValue === "number" || typeof currentValue === "string") &&
+      (typeof targetValue === "number" || typeof targetValue === "string")
+        ? calculateRuntimeKeyResultScore(
+            currentValue,
+            targetValue,
+            keyResult.scoringMethod,
+            instance.performanceMonth,
+            keyResult.scoringDirection
+          )
+        : null;
     const sharedIdentity = isRetainSharedInstance
       ? retainSharedIdentities.find(
           (identity) => identity.id === instance.performanceIdentityId
@@ -643,8 +662,9 @@ export async function loadDashboard(
       sourceKeyResultId: keyResult.sourceKeyResultId,
       keyResultTitle: keyResult.title,
       currentValue,
-      target: toDisplayValue(keyResult.target),
-      score: progress?.score ?? null,
+      target: targetValue,
+      measurementType: keyResult.measurementType,
+      score: calculatedDashboardScore,
       performanceMonth: instance.performanceMonth,
       valueUpdatedAt,
       href,
@@ -653,9 +673,9 @@ export async function loadDashboard(
     if (
       keyResult.scoringMethod !== "display_only" &&
       actualExists &&
-      typeof progress?.score === "number" &&
-      Number.isFinite(progress.score) &&
-      progress.score < 100
+      typeof calculatedDashboardScore === "number" &&
+      Number.isFinite(calculatedDashboardScore) &&
+      calculatedDashboardScore < 100
     ) {
       offTrackKeyResults.push(row);
     }

@@ -123,6 +123,11 @@ export async function createKeyResultProgress(
       current_value:
         progress.currentValue,
 
+      value_updated_at:
+        String(progress.currentValue).trim() !== ""
+          ? new Date().toISOString()
+          : null,
+
       score:
         progress.score,
 
@@ -164,6 +169,10 @@ export async function updateKeyResultProgress(
     .update({
       current_value:
         progress.currentValue,
+
+      ...(progress.valueUpdatedAt !== undefined
+        ? { value_updated_at: progress.valueUpdatedAt }
+        : {}),
 
       score:
         progress.score,
