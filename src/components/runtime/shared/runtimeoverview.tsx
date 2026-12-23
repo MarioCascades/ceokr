@@ -47,21 +47,6 @@ function formatKeyResultValue(
   return text;
 }
 
-function formatPerformanceMonth(value: string): string {
-  const normalized = value.length === 7 ? `${value}-01` : value;
-  const date = new Date(`${normalized.slice(0, 7)}-01T00:00:00Z`);
-
-  if (Number.isNaN(date.getTime())) {
-    return value;
-  }
-
-  return new Intl.DateTimeFormat("en-US", {
-    month: "long",
-    year: "numeric",
-    timeZone: "UTC",
-  }).format(date);
-}
-
 function formatLastUpdated(value: string, timeZone: string): string {
   const date = new Date(value);
 
@@ -96,10 +81,6 @@ export default function RuntimeOverview({
     ? "text-[#202020]"
     : "text-white";
 
-  const monthTextClass = isKROrganization
-    ? "border-black/15 bg-black/5 text-[#202020]"
-    : "border-white/20 bg-white/10 text-white";
-
   return (
     <section id="dashboard" className="w-full min-w-0 space-y-4 scroll-mt-40">
       {/* Sticky organization dashboard heading */}
@@ -112,16 +93,24 @@ export default function RuntimeOverview({
         >
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
             <div className="flex min-w-0 flex-1 items-center gap-3">
-              {organizationLogoUrl ? (
-                <div className="flex h-10 max-w-[150px] shrink-0 items-center overflow-hidden rounded-md border border-white/20 bg-white px-2 py-1">
+              {organizationLogoUrl &&
+              organizationName.trim().toLowerCase() !== "cascadeffects" ? (
+                <div className="flex h-[52px] w-[145px] max-w-[36vw] shrink-0 items-center justify-center overflow-hidden rounded-md border border-white/15 bg-white px-2">
                   <img
                     src={organizationLogoUrl}
                     alt={`${organizationName} logo`}
-                    className="block max-h-8 max-w-[132px] w-auto object-contain"
+                    className="block max-h-[44px] max-w-full w-auto object-contain"
                   />
                 </div>
               ) : null}
-              <div className="min-w-0">
+              <div
+                className={`min-w-0 ${
+                  organizationLogoUrl &&
+                  organizationName.trim().toLowerCase() !== "cascadeffects"
+                    ? "border-l border-current/30 pl-3"
+                    : ""
+                }`}
+              >
                 <p className={`text-[9px] font-bold uppercase tracking-[0.16em] ${isKROrganization ? "text-[#202020]/75" : "text-white/75"}`}>
                   {organizationName}
                 </p>
@@ -131,22 +120,12 @@ export default function RuntimeOverview({
               </div>
             </div>
 
-            <div className="flex shrink-0 items-center justify-between gap-3 lg:justify-end">
-              <div className={`rounded-lg border px-3 py-2 ${monthTextClass}`}>
-                <p className={`text-[8px] font-bold uppercase tracking-[0.14em] ${isKROrganization ? "text-[#202020]/70" : "text-white/70"}`}>
-                  Performance Month
-                </p>
-                <p className="mt-1 text-sm font-bold">
-                  {formatPerformanceMonth(performanceMonth)}
-                </p>
-              </div>
-              <div className="flex h-[52px] min-w-[80px] shrink-0 items-center justify-end overflow-hidden">
-                <img
-                  src="/logos/CECleanlogo.webp"
-                  alt="CascadEffects"
-                  className="block h-[50px] w-auto max-w-[100px] object-contain"
-                />
-              </div>
+            <div className="flex h-[52px] shrink-0 items-center justify-end overflow-hidden">
+              <img
+                src="/logos/CECleanlogo.webp"
+                alt="CascadEffects"
+                className="block h-[50px] w-auto max-w-[100px] object-contain"
+              />
             </div>
           </div>
         </div>
