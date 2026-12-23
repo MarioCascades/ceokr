@@ -143,10 +143,31 @@ export default function RuntimeNavigationSettings({
           };
         });
 
+        const krTrackerItems: NavigationItem[] =
+          organizationId === "717ac467-67e6-40e6-b6e8-16da9c3270c6"
+            ? [
+                {
+                  tabKey: "KRTcNatasha",
+                  tabType: "operational",
+                  label: "Natasha TC Tracker",
+                  position: 0,
+                  isHidden: false,
+                },
+                {
+                  tabKey: "KRTcMegan",
+                  tabType: "operational",
+                  label: "Megan TC Tracker",
+                  position: 0,
+                  isHidden: false,
+                },
+              ]
+            : [];
+
         const defaultItems: NavigationItem[] = [
           dashboardItem,
           ...memberItems,
           ...operationalItems,
+          ...krTrackerItems,
         ];
 
         /*
