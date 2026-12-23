@@ -669,17 +669,17 @@ export default function RuntimeNavigation({
       <div
         className="
           flex
-          flex-col
+          flex-wrap
+          items-center
           gap-2
           border-b
           border-border/70
           bg-card
           px-2
           py-2
-          md:flex-row
-          md:items-center
+          sm:px-3
           md:gap-1
-          md:px-3
+          lg:px-4
         "
       >
         {/* Platform Label */}
@@ -687,14 +687,23 @@ export default function RuntimeNavigation({
         <div
           className="
             flex
-            min-w-[190px]
+            w-full
+            min-w-0
+            shrink-0
             items-center
-            border-r
-            border-border
+            justify-between
+            gap-3
+            rounded-md
+            border-b
+            border-border/70
             bg-white
             px-3
-            py-1
-            pr-4
+            py-2
+            sm:w-auto
+            sm:min-w-[190px]
+            sm:border-b-0
+            sm:border-r
+            sm:pr-4
             md:mr-1
           "
         >
@@ -705,14 +714,14 @@ export default function RuntimeNavigation({
             height={60}
             priority
             className={`
-              max-w-[300px]
+              h-auto
               object-contain
               ${
                 organizationId === "717ac467-67e6-40e6-b6e8-16da9c3270c6" &&
                 !selectedSubjectId &&
                 !selectedRuntimeTab
-                  ? "max-h-[47px]"
-                  : "max-h-[52px]"
+                  ? "w-[126px]"
+                  : "w-[138px]"
               }
             `}
           />
