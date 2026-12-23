@@ -181,6 +181,39 @@ function StatusSingleSelect({
   );
 }
 
+
+function getMonthlyStatusMetrics(
+  monthRows: TrackerRow[],
+  groupKey: string,
+  fields: ReadonlyArray<{ field: string; label: string }>,
+  isMeganObs = false
+) {
+  const quoteStatuses = isMeganObs
+    ? ["BOOKED START", "PENDING"]
+    : ["SDS", "PENDING", "NON SAME DAY START"];
+  const startStatuses = isMeganObs
+    ? ["BOOKED START"]
+    : ["SDS", "NON SAME DAY START"];
+
+  let subtotal = 0;
+  let quotes = 0;
+  let starts = 0;
+
+  for (const row of monthRows) {
+    const selected = getGroupedStatuses(row.rowData, groupKey, fields);
+    if (selected.length > 0) subtotal += 1;
+    if (selected.some((status) => quoteStatuses.includes(status))) quotes += 1;
+    if (selected.some((status) => startStatuses.includes(status))) starts += 1;
+  }
+
+  return {
+    subtotal,
+    quotes,
+    starts,
+    closeRate: quotes > 0 ? (starts / quotes) * 100 : null,
+  };
+}
+
 export default function KRNatashaTcTracker({
   organizationId,
   reportingYear: initialYear,
@@ -425,6 +458,38 @@ export default function KRNatashaTcTracker({
                     <h3 className="font-semibold text-slate-900">{MONTH_NAMES[month - 1]} {year}</h3>
                     <p className="text-xs text-slate-500">{monthTotal.count} patient records · {formatCurrency(monthTotal.investment)}</p>
                   </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 border-b border-slate-200 bg-white px-4 py-3">
+                  {STATUS_GROUPS.map((group) => {
+                    const metrics = getMonthlyStatusMetrics(monthRows.map((item) => item.row), group.key, group.fields, false);
+                    return (
+                      <section
+                        key={group.key}
+                        className="rounded-lg border px-3 py-2"
+                        style={{
+                          backgroundColor:
+                            group.key === "redmond" ? "#EFF6FF" :
+                            group.key === "alderwood" ? "#FFFBEB" :
+                            group.key === "kirkland" ? "#FDF2F8" :
+                            "#F0FDF4",
+                          borderColor:
+                            group.key === "redmond" ? "#BFDBFE" :
+                            group.key === "alderwood" ? "#FDE68A" :
+                            group.key === "kirkland" ? "#FBCFE8" :
+                            "#BBF7D0",
+                        }}
+                      >
+                        <h4 className="text-xs font-extrabold uppercase tracking-wide text-[#272D2C]">{group.label}</h4>
+                        <div className="mt-2 grid grid-cols-4 gap-2 text-center">
+                          <div><p className="text-[10px] font-semibold uppercase text-slate-600">Subtotal</p><p className="text-lg font-bold tabular-nums text-slate-900">{metrics.subtotal}</p></div>
+                          <div><p className="text-[10px] font-semibold uppercase text-slate-600">Quotes</p><p className="text-lg font-bold tabular-nums text-slate-900">{metrics.quotes}</p></div>
+                          <div><p className="text-[10px] font-semibold uppercase text-slate-600">Starts</p><p className="text-lg font-bold tabular-nums text-slate-900">{metrics.starts}</p></div>
+                          <div><p className="text-[10px] font-semibold uppercase text-slate-600">Close Rate</p><p className="text-lg font-bold tabular-nums text-slate-900">{metrics.closeRate === null ? "N/A" : `${metrics.closeRate.toFixed(1)}%`}</p></div>
+                        </div>
+                      </section>
+                    );
+                  })}
                 </div>
 
                 <div className="overflow-x-auto">

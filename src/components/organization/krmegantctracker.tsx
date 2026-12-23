@@ -45,7 +45,6 @@ const BASE_COLUMNS = [
 
 const STATUS_GROUPS = [
   { label: "New Patient Consults • Kirkland", key: "kirkland", fields: [{ field: "field_7", label: "SDS" }, { field: "field_8", label: "PENDING" }, { field: "field_9", label: "NON SAME DAY START" }, { field: "field_10", label: "OBSERVATION" }, { field: "field_11", label: "SPECIALIST" }, { field: "field_12", label: "Declined Tx" }, { field: "field_13", label: "NO TX RECOMMENDED" }] },
-  { label: "New Patient Consults • Alderwood", key: "alderwood", fields: [{ field: "field_14", label: "SDS" }, { field: "field_15", label: "PENDING" }, { field: "field_16", label: "NON SAME DAY START" }, { field: "field_17", label: "OBSERVATION" }, { field: "field_18", label: "SPECIALIST" }, { field: "field_19", label: "Declined Tx" }, { field: "field_20", label: "NO TX RECOMMENDED" }] },
   { label: "New Patient Consults • Redmond", key: "redmond", fields: [{ field: "field_21", label: "SDS" }, { field: "field_22", label: "PENDING" }, { field: "field_23", label: "NON SAME DAY START" }, { field: "field_24", label: "OBSERVATION" }, { field: "field_25", label: "SPECIALIST" }, { field: "field_26", label: "Declined Tx" }, { field: "field_27", label: "NO TX RECOMMENDED" }] },
   { label: "OBS Ready to Start", key: "obs", fields: [{ field: "field_28", label: "BOOKED START" }, { field: "field_29", label: "PENDING" }, { field: "field_30", label: "OBSERVATION" }, { field: "field_31", label: "SPECIALIST" }, { field: "field_32", label: "NO TX RECOMMENDED" }] }
 ] as const;
@@ -177,6 +176,39 @@ function StatusSingleSelect({
       )}
     </div>
   );
+}
+
+
+function getMonthlyStatusMetrics(
+  monthRows: TrackerRow[],
+  groupKey: string,
+  fields: ReadonlyArray<{ field: string; label: string }>,
+  isMeganObs = false
+) {
+  const quoteStatuses = isMeganObs
+    ? ["BOOKED START", "PENDING"]
+    : ["SDS", "PENDING", "NON SAME DAY START"];
+  const startStatuses = isMeganObs
+    ? ["BOOKED START"]
+    : ["SDS", "NON SAME DAY START"];
+
+  let subtotal = 0;
+  let quotes = 0;
+  let starts = 0;
+
+  for (const row of monthRows) {
+    const selected = getGroupedStatuses(row.rowData, groupKey, fields);
+    if (selected.length > 0) subtotal += 1;
+    if (selected.some((status) => quoteStatuses.includes(status))) quotes += 1;
+    if (selected.some((status) => startStatuses.includes(status))) starts += 1;
+  }
+
+  return {
+    subtotal,
+    quotes,
+    starts,
+    closeRate: quotes > 0 ? (starts / quotes) * 100 : null,
+  };
 }
 
 export default function KRMeganTcTracker({
@@ -423,6 +455,36 @@ export default function KRMeganTcTracker({
                     <h3 className="font-semibold text-slate-900">{MONTH_NAMES[month - 1]} {year}</h3>
                     <p className="text-xs text-slate-500">{monthTotal.count} patient records · {formatCurrency(monthTotal.investment)}</p>
                   </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 border-b border-slate-200 bg-white px-4 py-3">
+                  {STATUS_GROUPS.map((group) => {
+                    const metrics = getMonthlyStatusMetrics(monthRows.map((item) => item.row), group.key, group.fields, (group.key === "obs"));
+                    return (
+                      <section
+                        key={group.key}
+                        className="rounded-lg border px-3 py-2"
+                        style={{
+                          backgroundColor:
+                            group.key === "redmond" ? "#EFF6FF" :
+                            group.key === "kirkland" ? "#FDF2F8" :
+                            "#F0FDF4",
+                          borderColor:
+                            group.key === "redmond" ? "#BFDBFE" :
+                            group.key === "kirkland" ? "#FBCFE8" :
+                            "#BBF7D0",
+                        }}
+                      >
+                        <h4 className="text-xs font-extrabold uppercase tracking-wide text-[#272D2C]">{group.label}</h4>
+                        <div className="mt-2 grid grid-cols-4 gap-2 text-center">
+                          <div><p className="text-[10px] font-semibold uppercase text-slate-600">Subtotal</p><p className="text-lg font-bold tabular-nums text-slate-900">{metrics.subtotal}</p></div>
+                          <div><p className="text-[10px] font-semibold uppercase text-slate-600">Quotes</p><p className="text-lg font-bold tabular-nums text-slate-900">{metrics.quotes}</p></div>
+                          <div><p className="text-[10px] font-semibold uppercase text-slate-600">Starts</p><p className="text-lg font-bold tabular-nums text-slate-900">{metrics.starts}</p></div>
+                          <div><p className="text-[10px] font-semibold uppercase text-slate-600">Close Rate</p><p className="text-lg font-bold tabular-nums text-slate-900">{metrics.closeRate === null ? "N/A" : `${metrics.closeRate.toFixed(1)}%`}</p></div>
+                        </div>
+                      </section>
+                    );
+                  })}
                 </div>
 
                 <div className="overflow-x-auto">
