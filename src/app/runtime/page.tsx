@@ -20,6 +20,8 @@ import AgendaOperationalWorkspace from "@/components/organization/agendaoperatio
 
 
 import ClientPerformanceWorkspace from "@/components/organization/clientperformanceworkspace";
+import KRNatashaTcTracker from "@/components/organization/krnatashatctracker";
+import KRMeganTcTracker from "@/components/organization/krmegantctracker";
 
 import RuntimeNavigation from "@/components/runtime/shared/runtimenavigation";
 
@@ -70,6 +72,7 @@ import {
   listCustomTableOperationalRows,
 
 } from "@/services/customtableservice";
+import { listKRTcTrackerRecords } from "@/services/krtctrackerservice";
 
 
 
@@ -928,17 +931,30 @@ export default async function RuntimePage({
     canEditCustomTableRows = false;
   }
 
-  const operationalTables = customTables.map((table) => ({
-
-    id: table.id,
-
-    tableKey: table.tableKey,
-
-    runtimeTabKey: resolveRuntimeTabKey(table),
-
-    name: table.name,
-
-  }));
+  const operationalTables = [
+    ...customTables.map((table) => ({
+      id: table.id,
+      tableKey: table.tableKey,
+      runtimeTabKey: resolveRuntimeTabKey(table),
+      name: table.name,
+    })),
+    ...(isKROrganization && canViewCustomTables
+      ? [
+          {
+            id: "krnatashatctracker",
+            tableKey: "KRTcNatasha",
+            runtimeTabKey: "KRTcNatasha",
+            name: "Natasha TC Tracker",
+          },
+          {
+            id: "krmegantctracker",
+            tableKey: "KRTcMegan",
+            runtimeTabKey: "KRTcMegan",
+            name: "Megan TC Tracker",
+          },
+        ]
+      : []),
+  ];
 
 
 
@@ -1233,7 +1249,165 @@ export default async function RuntimePage({
 
     const requestedRuntimeTab = params.runtimeTab.trim();
 
+    /* ========================================================
+       K&R Natasha TC Tracker
 
+       This operational tracker is intentionally independent
+       from Natasha's Runtime Performance Sheet. Tracker saves
+       do not write Performance Instances or Key Results.
+    ======================================================== */
+    if (requestedRuntimeTab === "KRTcNatasha") {
+      if (!isKROrganization || !canViewCustomTables) {
+        notFound();
+      }
+
+      const [reportingYearText, reportingMonthText] = performanceMonth.split("-");
+      const parsedYear = Number(reportingYearText);
+      const parsedMonth = Number(reportingMonthText);
+      const validPeriod =
+        Number.isInteger(parsedYear) &&
+        parsedYear >= 2000 &&
+        parsedYear <= 2200 &&
+        Number.isInteger(parsedMonth) &&
+        parsedMonth >= 1 &&
+        parsedMonth <= 12;
+      const reportingYear = validPeriod ? parsedYear : new Date().getUTCFullYear();
+      const reportingMonth = validPeriod ? parsedMonth : new Date().getUTCMonth() + 1;
+      const reportingQuarter =
+        (Math.floor((reportingMonth - 1) / 3) + 1) as 1 | 2 | 3 | 4;
+
+      const initialRecords = await listKRTcTrackerRecords({
+        organizationId: organization.id,
+        trackerKey: "natasha",
+        reportingYear,
+        reportingQuarter,
+      });
+
+      return (
+        <main
+          style={runtimeBrandStyle}
+          className={`
+            ${runtimeThemeClassName}
+            mx-auto
+            min-h-screen
+            w-full
+            max-w-none
+            space-y-8
+            px-4
+            py-6
+            sm:px-6
+            lg:px-8
+          `}
+        >
+          <OrgAdminReturnBar
+            organizationId={organization.id}
+            visible={canReturnToOrgAdmin}
+            showSuperAdmin={isPlatformSuperAdmin}
+          />
+          <div
+            className={`sticky ${
+              canReturnToOrgAdmin || isPlatformSuperAdmin
+                ? "top-[61px]"
+                : "top-0"
+            } z-50`}
+          >
+            <RuntimeNavigation
+              {...runtimeNavigationProps}
+              selectedSubjectId={params.subjectId}
+              selectedRuntimeTab="KRTcNatasha"
+            />
+          </div>
+          <KRNatashaTcTracker
+            organizationId={organization.id}
+            reportingYear={reportingYear}
+            reportingQuarter={reportingQuarter}
+            initialRecords={initialRecords}
+            canEdit={canEditCustomTableRows}
+            stickyTopPx={canReturnToOrgAdmin || isPlatformSuperAdmin ? 122 : 61}
+          />
+        </main>
+      );
+    }
+
+    /* ========================================================
+       K&R Megan TC Tracker
+
+       This operational tracker is separate from Megan's
+       Runtime Performance Sheet and never writes Performance
+       Instance or Key Result data.
+    ======================================================== */
+    if (requestedRuntimeTab === "KRTcMegan") {
+      if (!isKROrganization || !canViewCustomTables) {
+        notFound();
+      }
+
+      const [reportingYearText, reportingMonthText] = performanceMonth.split("-");
+      const parsedYear = Number(reportingYearText);
+      const parsedMonth = Number(reportingMonthText);
+      const validPeriod =
+        Number.isInteger(parsedYear) &&
+        parsedYear >= 2000 &&
+        parsedYear <= 2200 &&
+        Number.isInteger(parsedMonth) &&
+        parsedMonth >= 1 &&
+        parsedMonth <= 12;
+      const reportingYear = validPeriod ? parsedYear : new Date().getUTCFullYear();
+      const reportingMonth = validPeriod ? parsedMonth : new Date().getUTCMonth() + 1;
+      const reportingQuarter =
+        (Math.floor((reportingMonth - 1) / 3) + 1) as 1 | 2 | 3 | 4;
+
+      const initialRecords = await listKRTcTrackerRecords({
+        organizationId: organization.id,
+        trackerKey: "megan",
+        reportingYear,
+        reportingQuarter,
+      });
+
+      return (
+        <main
+          style={runtimeBrandStyle}
+          className={`
+            ${runtimeThemeClassName}
+            mx-auto
+            min-h-screen
+            w-full
+            max-w-none
+            space-y-8
+            px-4
+            py-6
+            sm:px-6
+            lg:px-8
+          `}
+        >
+          <OrgAdminReturnBar
+            organizationId={organization.id}
+            visible={canReturnToOrgAdmin}
+            showSuperAdmin={isPlatformSuperAdmin}
+          />
+          <div
+            className={`sticky ${
+              canReturnToOrgAdmin || isPlatformSuperAdmin
+                ? "top-[61px]"
+                : "top-0"
+            } z-50`}
+          >
+            <RuntimeNavigation
+              {...runtimeNavigationProps}
+              selectedSubjectId={params.subjectId}
+              selectedRuntimeTab="KRTcMegan"
+            />
+          </div>
+          <KRMeganTcTracker
+            organizationId={organization.id}
+            reportingYear={reportingYear}
+            reportingQuarter={reportingQuarter}
+            initialRecords={initialRecords}
+            canEdit={canEditCustomTableRows}
+            stickyTopPx={canReturnToOrgAdmin || isPlatformSuperAdmin ? 122 : 61}
+          />
+        </main>
+      );
+    }
 
     const selectedTable = customTables.find(
 
