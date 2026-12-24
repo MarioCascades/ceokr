@@ -366,6 +366,8 @@ function persistenceModeForTableKey(
     "va-roster",
     "agenda",
     "client-performance",
+    "krtcnatasha",
+    "krtcmegan",
   ]);
 
   if (

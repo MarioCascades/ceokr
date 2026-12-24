@@ -4,6 +4,7 @@ import Link from "next/link";
 import CustomTablesWorkspace from "@/components/organization/customtablesworkspace";
 
 import { hasPermission } from "@/lib/auth/authorization";
+import { getAuthorizationContext } from "@/lib/auth/authorizationcontext";
 
 import {
   listCustomTables,
@@ -67,6 +68,15 @@ export default async function OrganizationCustomTablesPage({
       </main>
     );
   }
+
+  const isKROrganization =
+    organizationId === "717ac467-67e6-40e6-b6e8-16da9c3270c6";
+
+  const authorizationContext = isKROrganization
+    ? await getAuthorizationContext(organizationId)
+    : null;
+  const canProvisionKRTcTrackers =
+    isKROrganization && Boolean(authorizationContext?.isPlatformSuperAdmin);
 
   const [definitions, canManage] = await Promise.all([
     listCustomTables(organizationId),
@@ -215,6 +225,7 @@ export default async function OrganizationCustomTablesPage({
           organizationId={organizationId}
           tables={tables}
           canManage={canManage}
+          canProvisionKRTcTrackers={canProvisionKRTcTrackers}
         />
 
         {/* Floating Help Panel */}

@@ -931,30 +931,15 @@ export default async function RuntimePage({
     canEditCustomTableRows = false;
   }
 
-  const operationalTables = [
-    ...customTables.map((table) => ({
-      id: table.id,
-      tableKey: table.tableKey,
-      runtimeTabKey: resolveRuntimeTabKey(table),
-      name: table.name,
-    })),
-    ...(isKROrganization && canViewCustomTables
-      ? [
-          {
-            id: "krnatashatctracker",
-            tableKey: "KRTcNatasha",
-            runtimeTabKey: "KRTcNatasha",
-            name: "Natasha TC Tracker",
-          },
-          {
-            id: "krmegantctracker",
-            tableKey: "KRTcMegan",
-            runtimeTabKey: "KRTcMegan",
-            name: "Megan TC Tracker",
-          },
-        ]
-      : []),
-  ];
+  // All operational tabs, including the K&R TC Trackers, are driven
+  // by enabled provisioned definitions. This keeps Runtime visibility
+  // synchronized with Organization > Custom Tables availability.
+  const operationalTables = customTables.map((table) => ({
+    id: table.id,
+    tableKey: table.tableKey,
+    runtimeTabKey: resolveRuntimeTabKey(table),
+    name: table.name,
+  }));
 
 
 
@@ -1257,7 +1242,11 @@ export default async function RuntimePage({
        do not write Performance Instances or Key Results.
     ======================================================== */
     if (requestedRuntimeTab === "KRTcNatasha") {
-      if (!isKROrganization || !canViewCustomTables) {
+      if (
+        !isKROrganization ||
+        !canViewCustomTables ||
+        !customTables.some((table) => table.tableKey === "KRTcNatasha")
+      ) {
         notFound();
       }
 
@@ -1337,7 +1326,11 @@ export default async function RuntimePage({
        Instance or Key Result data.
     ======================================================== */
     if (requestedRuntimeTab === "KRTcMegan") {
-      if (!isKROrganization || !canViewCustomTables) {
+      if (
+        !isKROrganization ||
+        !canViewCustomTables ||
+        !customTables.some((table) => table.tableKey === "KRTcMegan")
+      ) {
         notFound();
       }
 

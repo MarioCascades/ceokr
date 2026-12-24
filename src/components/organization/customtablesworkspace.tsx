@@ -4,13 +4,17 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 
-import { updateCustomTableAvailabilityAction } from "@/app/organization/customtables/actions";
+import {
+  provisionKRTcTrackersAction,
+  updateCustomTableAvailabilityAction,
+} from "@/app/organization/customtables/actions";
 import type { CustomTableListItem } from "@/lib/types/domain/customtable";
 
 type CustomTablesWorkspaceProps = {
   organizationId: string;
   tables: CustomTableListItem[];
   canManage: boolean;
+  canProvisionKRTcTrackers?: boolean;
 };
 
 type TableFilter = "all" | "enabled" | "disabled";
@@ -19,6 +23,7 @@ export default function CustomTablesWorkspace({
   organizationId,
   tables,
   canManage,
+  canProvisionKRTcTrackers = false,
 }: CustomTablesWorkspaceProps) {
   const router = useRouter();
 
@@ -28,6 +33,10 @@ export default function CustomTablesWorkspace({
     useState<Record<string, boolean>>({});
   const [processingTableId, setProcessingTableId] =
     useState<string | null>(null);
+  const [isProvisioningKRTcTrackers, setIsProvisioningKRTcTrackers] =
+    useState(false);
+  const [provisioningFeedback, setProvisioningFeedback] =
+    useState<{ message: string; success: boolean } | null>(null);
   const [feedback, setFeedback] = useState<{
     tableId: string;
     message: string;
@@ -73,15 +82,58 @@ export default function CustomTablesWorkspace({
 
   const disabledCount = effectiveTables.length - enabledCount;
 
-  const getTableHref = (tableId: string) => {
-    const params = new URLSearchParams({
-      organizationId,
-    });
+  const getTableHref = (table: CustomTableListItem) => {
+    const params = new URLSearchParams({ organizationId });
+
+    if (
+      table.tableKey === "KRTcNatasha" ||
+      table.tableKey === "KRTcMegan"
+    ) {
+      params.set("runtimeTab", table.runtimeTabKey || table.tableKey);
+      return `/runtime?${params.toString()}`;
+    }
 
     return `/organization/customtables/${encodeURIComponent(
-      tableId
+      table.id
     )}?${params.toString()}`;
   };
+
+  async function handleProvisionKRTcTrackers() {
+    if (!canProvisionKRTcTrackers || isProvisioningKRTcTrackers) {
+      return;
+    }
+
+    setIsProvisioningKRTcTrackers(true);
+    setProvisioningFeedback(null);
+
+    try {
+      const result = await provisionKRTcTrackersAction();
+
+      if (!result.success) {
+        setProvisioningFeedback({
+          message: result.error,
+          success: false,
+        });
+        return;
+      }
+
+      setProvisioningFeedback({
+        message: "Natasha and Megan TC Trackers have been provisioned.",
+        success: true,
+      });
+      router.refresh();
+    } catch (error) {
+      setProvisioningFeedback({
+        message:
+          error instanceof Error
+            ? error.message
+            : "Unable to provision the K&R TC Trackers. Please try again.",
+        success: false,
+      });
+    } finally {
+      setIsProvisioningKRTcTrackers(false);
+    }
+  }
 
   async function handleAvailabilityChange(
     tableId: string,
@@ -184,6 +236,35 @@ export default function CustomTablesWorkspace({
                 managed by CascadEffects platform personnel.
               </p>
             )}
+            {canProvisionKRTcTrackers &&
+              !["KRTcNatasha", "KRTcMegan"].every((tableKey) =>
+                effectiveTables.some((table) => table.tableKey === tableKey)
+              ) && (
+                <div className="mt-3">
+                  <button
+                    type="button"
+                    onClick={handleProvisionKRTcTrackers}
+                    disabled={isProvisioningKRTcTrackers}
+                    className="inline-flex items-center rounded-lg bg-[#082550] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#123b70] disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    {isProvisioningKRTcTrackers
+                      ? "Provisioning trackers..."
+                      : "Provision K&R TC Trackers"}
+                  </button>
+                  {provisioningFeedback && (
+                    <p
+                      role={provisioningFeedback.success ? "status" : "alert"}
+                      className={`mt-2 text-xs ${
+                        provisioningFeedback.success
+                          ? "text-green-700"
+                          : "text-red-700"
+                      }`}
+                    >
+                      {provisioningFeedback.message}
+                    </p>
+                  )}
+                </div>
+              )}
           </div>
 
           <div className="flex flex-col gap-3 sm:flex-row">
@@ -392,13 +473,22 @@ export default function CustomTablesWorkspace({
                             </button>
                           )}
 
-                          <Link
-                            href={getTableHref(table.id)}
-                            className="inline-flex items-center gap-1 rounded-lg border border-gray-300 px-3 py-2 text-xs font-semibold text-gray-800 transition hover:border-gray-400 hover:bg-gray-100"
-                          >
-                            View
-                            <span aria-hidden="true">→</span>
-                          </Link>
+                          {(
+                            table.tableKey !== "KRTcNatasha" &&
+                            table.tableKey !== "KRTcMegan"
+                          ) || table.isEnabled ? (
+                            <Link
+                              href={getTableHref(table)}
+                              className="inline-flex items-center gap-1 rounded-lg border border-gray-300 px-3 py-2 text-xs font-semibold text-gray-800 transition hover:border-gray-400 hover:bg-gray-100"
+                            >
+                              View
+                              <span aria-hidden="true">→</span>
+                            </Link>
+                          ) : (
+                            <span className="px-3 py-2 text-xs font-medium text-gray-400">
+                              Enable to open
+                            </span>
+                          )}
                         </div>
                       </td>
                     </tr>

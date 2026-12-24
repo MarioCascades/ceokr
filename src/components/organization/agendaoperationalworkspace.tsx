@@ -757,7 +757,9 @@ export default function AgendaOperationalWorkspace({
             ? "border-[#FFDE1A] bg-[#FFDE1A] text-[#272D2C]"
             : isPROrganization
               ? "border-[#036E61] bg-[#036E61] text-white"
-              : "border-[#E26D5C] bg-[#E26D5C] text-[#272D2C]"
+              : isIndieOrtho
+                ? "border-[#B89B5E] bg-[#D6C08A] text-[#111111]"
+                : "border-[#E26D5C] bg-[#E26D5C] text-[#272D2C]"
       }`}
     >
       <option value="In Progress">In Progress</option>
@@ -783,13 +785,21 @@ export default function AgendaOperationalWorkspace({
       onClick={onClick}
       aria-label={label}
       title={label}
-      className="inline-flex min-h-9 min-w-[76px] items-center justify-center rounded-md border border-[#E26D5C]/70 bg-white px-3 py-2 text-xs font-semibold leading-none text-[#C95748] transition-colors duration-150 hover:border-[#E26D5C] hover:bg-[#FFF4F1] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E26D5C]/25 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-45"
+      className={`inline-flex min-h-9 min-w-[76px] items-center justify-center rounded-md border bg-white px-3 py-2 text-xs font-semibold leading-none transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-45 ${
+        isIndieOrtho
+          ? "border-[#B89B5E]/70 text-[#8F7540] hover:border-[#B89B5E] hover:bg-[#F8F5EC] focus-visible:ring-[#B89B5E]/25"
+          : "border-[#E26D5C]/70 text-[#C95748] hover:border-[#E26D5C] hover:bg-[#FFF4F1] focus-visible:ring-[#E26D5C]/25"
+      }`}
     >
       Remove
     </button>
   );
 
-  const isRetain = organizationName.trim().toLowerCase() === "retain";
+  const normalizedOrganizationName = organizationName.trim().toLowerCase();
+  const isRetain = normalizedOrganizationName === "retain";
+  const isIndieOrtho =
+    normalizedOrganizationName.includes("indie ortho") ||
+    normalizedOrganizationName.includes("indie orthodont");
   const isPROrganization =
     organizationId === "a8bbc3bb-0ae8-437f-baf9-7b0124c61645";
   const isKROrganization =
@@ -802,34 +812,52 @@ export default function AgendaOperationalWorkspace({
         ? "#036E61"
         : isRetain
           ? "#65AAA7"
-          : "#082550",
+          : isIndieOrtho
+            ? "#111111"
+            : "#082550",
     "--agenda-primary-hover": isKROrganization
       ? "#E6C900"
       : isPROrganization
         ? "#02594F"
         : isRetain
           ? "#559895"
-          : "#164477",
+          : isIndieOrtho
+            ? "#333333"
+            : "#164477",
     "--agenda-primary-active": isKROrganization
       ? "#CCB300"
       : isPROrganization
         ? "#01483F"
         : isRetain
           ? "#477F7C"
-          : "#061C3D",
+          : isIndieOrtho
+            ? "#000000"
+            : "#061C3D",
     "--agenda-primary-text": isKROrganization || isRetain
       ? "#272D2C"
       : "#FFFFFF",
-    "--agenda-banner-bg": isKROrganization ? "#FFDE1A" : "var(--agenda-primary)",
+    "--agenda-banner-bg": isKROrganization
+      ? "#FFDE1A"
+      : isIndieOrtho
+        ? "#111111"
+        : "var(--agenda-primary)",
     "--agenda-banner-text": isKROrganization ? "#272D2C" : "#FFFFFF",
     "--agenda-section-header": isKROrganization
       ? "#272D2C"
       : isPROrganization
         ? "#E8F1EE"
-        : "#F7F9FB",
-    "--agenda-section-title": isKROrganization ? "#FFDE1A" : "var(--agenda-primary)",
-    "--agenda-section-description": isKROrganization ? "rgba(255,255,255,0.75)" : "#4B5563",
-    "--agenda-ink": "#272D2C",
+        : isIndieOrtho
+          ? "#FAFAF8"
+          : "#F7F9FB",
+    "--agenda-section-title": isKROrganization
+      ? "#FFDE1A"
+      : isIndieOrtho
+        ? "#111111"
+        : "var(--agenda-primary)",
+    "--agenda-section-description": isKROrganization
+      ? "rgba(255,255,255,0.75)"
+      : "#4B5563",
+    "--agenda-ink": isIndieOrtho ? "#111111" : "#272D2C",
   } as CSSProperties;
 
   return (
@@ -848,43 +876,54 @@ export default function AgendaOperationalWorkspace({
             className="pointer-events-none absolute -right-12 -top-16 h-32 w-32 rounded-full bg-white/10 blur-2xl"
           />
           <div className="relative flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div className="min-w-0 flex-1">
-              <p className="min-w-0 truncate text-[9px] font-bold uppercase tracking-[0.16em] text-[var(--agenda-banner-text)]">
-                {organizationName}
-              </p>
-              <div className="mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                <h1 className="text-xl font-black leading-none tracking-tight text-[var(--agenda-banner-text)] sm:text-2xl">
-                  {tableName || "Agenda"}
-                </h1>
-                <p
-                  className={`text-xs font-semibold sm:text-sm ${
-                    isPROrganization ? "text-white/85" : "text-[#E26D5C]"
-                  }`}
-                >
-                  Organization Performance
+            <div className="flex min-w-0 flex-1 items-center gap-3">
+              {organizationName.trim().toLowerCase() !== "cascadeffects" &&
+              organizationLogoUrl ? (
+                <>
+                  <div className="flex h-[52px] w-[145px] shrink-0 items-center justify-center rounded-md bg-white p-0.5">
+                    <img
+                      src={organizationLogoUrl}
+                      alt={`${organizationName} logo`}
+                      className="block max-h-[44px] max-w-full w-auto object-contain"
+                    />
+                  </div>
+                  <div
+                    aria-hidden="true"
+                    className="h-12 shrink-0 border-l border-current/40"
+                  />
+                </>
+              ) : null}
+
+              <div className="min-w-0 flex-1">
+                <p className="text-[9px] font-bold uppercase tracking-[0.16em] text-[var(--agenda-banner-text)]">
+                  {isIndieOrtho ? "Indie Ortho" : "Organization Agenda"}
                 </p>
+                <div className="mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                  <h1 className="text-xl font-black leading-none tracking-tight text-[var(--agenda-banner-text)] sm:text-2xl">
+                    {tableName || "Agenda"}
+                  </h1>
+                  <p
+                    className={`text-xs font-semibold sm:text-sm ${
+                      isIndieOrtho
+                        ? "text-[#D6C08A]"
+                        : isPROrganization
+                          ? "text-white/85"
+                          : "text-[var(--agenda-banner-text)]"
+                    }`}
+                  >
+                    Organization Performance
+                  </p>
+                </div>
               </div>
             </div>
 
-            {(
-              organizationLogoUrl ||
-              (organizationName.trim().toLowerCase() === "cascadeffects"
-                ? "/logos/CECleanlogo.webp"
-                : null)
-            ) ? (
-              <div className="relative flex h-10 w-[112px] shrink-0 items-center justify-end sm:h-12 sm:w-[132px]">
-                <img
-                  src={
-                    organizationLogoUrl ||
-                    (organizationName.trim().toLowerCase() === "cascadeffects"
-                      ? "/logos/CECleanlogo.webp"
-                      : "")
-                  }
-                  alt={`${organizationName} logo`}
-                  className="block max-h-10 max-w-full w-auto object-contain object-right sm:max-h-12"
-                />
-              </div>
-            ) : null}
+            <div className="ml-1 flex h-[52px] min-w-[100px] shrink-0 items-center justify-end overflow-hidden px-0 py-0">
+              <img
+                src="/logos/CECleanlogo.webp"
+                alt="CascadEffects"
+                className="block h-[50px] w-auto max-w-[100px] object-contain"
+              />
+            </div>
           </div>
         </div>
 
@@ -928,7 +967,11 @@ export default function AgendaOperationalWorkspace({
                   type="button"
                   disabled={reloading}
                   onClick={retrySave}
-                  className="inline-flex items-center justify-center rounded-lg border border-[#E26D5C] bg-white px-3 py-1.5 text-xs font-semibold text-[var(--agenda-ink)] transition hover:bg-[#E9F4F8] disabled:cursor-not-allowed disabled:opacity-40"
+                  className={`inline-flex items-center justify-center rounded-lg border bg-white px-3 py-1.5 text-xs font-semibold text-[var(--agenda-ink)] transition disabled:cursor-not-allowed disabled:opacity-40 ${
+                    isIndieOrtho
+                      ? "border-[#B89B5E] hover:bg-[#F8F5EC]"
+                      : "border-[#E26D5C] hover:bg-[#E9F4F8]"
+                  }`}
                 >
                   Retry Save
                 </button>
@@ -967,7 +1010,11 @@ export default function AgendaOperationalWorkspace({
       {notice && !error && (
         <div
           role="status"
-          className="rounded-xl border border-[#B4C2D1] bg-[#E9F4F8] px-3 py-2"
+          className={`rounded-xl border px-3 py-2 ${
+            isIndieOrtho
+              ? "border-[#D6C08A]/60 bg-[#F8F5EC]"
+              : "border-[#B4C2D1] bg-[#E9F4F8]"
+          }`}
         >
           <p className="text-sm font-medium text-[var(--agenda-ink)]">{notice}</p>
         </div>

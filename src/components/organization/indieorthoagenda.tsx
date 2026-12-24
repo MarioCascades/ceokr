@@ -72,10 +72,10 @@ type IndieOrthoAgendaProps = {
 const BOARD_KEY = "_indieOrthoAgendaBoardRecord";
 
 const INPUT_CLASS =
-  "w-full rounded-lg border border-[#B4C2D1]/80 bg-white px-3 py-2 text-sm text-[#272D2C] outline-none transition focus:border-[#E26D5C] focus:ring-1 focus:ring-[#E26D5C]/20 disabled:cursor-not-allowed disabled:opacity-60";
+  "w-full rounded-lg border border-[#B4C2D1]/80 bg-white px-3 py-2 text-sm text-[#272D2C] outline-none transition focus:border-[#B89B5E] focus:ring-1 focus:ring-[#B89B5E]/20 disabled:cursor-not-allowed disabled:opacity-60";
 
 const BUTTON_CLASS =
-  "inline-flex items-center justify-center rounded-lg border px-3 py-2 text-xs font-semibold transition hover:border-[#082550] hover:bg-[#E9F4F8] disabled:cursor-not-allowed disabled:opacity-40";
+  "inline-flex items-center justify-center rounded-lg border px-3 py-2 text-xs font-semibold transition hover:border-[#111111] hover:bg-[#F7F5EF] disabled:cursor-not-allowed disabled:opacity-40";
 
 function createId(prefix: string, index: number): string {
   return `${prefix}-${index}-${Date.now()}-${Math.random()
@@ -198,9 +198,9 @@ function SectionHeader({
   action?: ReactNode;
 }) {
   return (
-    <div className="flex flex-col gap-2 border-b border-[#B4C2D1]/60 bg-[#F7F9FB] px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+    <div className="flex flex-col gap-2 border-b border-[#B4C2D1]/60 bg-[#FAFAF8] px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
       <div>
-        <h3 className="text-sm font-black uppercase tracking-wide text-[#082550]">
+        <h3 className="text-sm font-black uppercase tracking-wide text-[#111111]">
           {title}
         </h3>
         {description && (
@@ -591,7 +591,7 @@ export default function IndieOrthoAgenda({
       type="button"
       disabled={!canEditRows || reloading}
       onClick={onClick}
-      className="inline-flex items-center justify-center rounded-lg border border-[#082550] bg-white px-3 py-1.5 text-xs font-semibold text-[#082550] transition hover:bg-[#E9F4F8] disabled:cursor-not-allowed disabled:opacity-40"
+      className="inline-flex items-center justify-center rounded-lg border border-[#111111] bg-white px-3 py-1.5 text-xs font-semibold text-[#111111] transition hover:bg-[#F7F5EF] disabled:cursor-not-allowed disabled:opacity-40"
     >
       + {label}
     </button>
@@ -604,7 +604,7 @@ export default function IndieOrthoAgenda({
       onClick={onClick}
       aria-label={label}
       title={label}
-      className="inline-flex items-center justify-center rounded-lg border border-[#E26D5C]/70 bg-white px-2.5 py-1.5 text-xs font-semibold text-[#B94B3D] transition hover:border-[#E26D5C] hover:bg-[#FFF3F1] disabled:cursor-not-allowed disabled:opacity-40"
+      className="inline-flex items-center justify-center rounded-lg border border-[#B89B5E]/70 bg-white px-2.5 py-1.5 text-xs font-semibold text-[#8F7540] transition hover:border-[#B89B5E] hover:bg-[#F8F5EC] disabled:cursor-not-allowed disabled:opacity-40"
     >
       Remove
     </button>
@@ -612,35 +612,38 @@ export default function IndieOrthoAgenda({
 
   return (
     <section className="space-y-3 text-[#272D2C]">
-      <div className="sticky top-[170px] z-30 overflow-hidden rounded-2xl border border-[#B4C2D1]/70 bg-white shadow-sm md:top-[116px]">
-        <div className="relative overflow-hidden bg-[#082550] px-3 py-3 text-white sm:px-4">
+      <div className="sticky top-[170px] z-30 overflow-hidden rounded-xl border border-[#B4C2D1]/70 bg-white shadow-[0_2px_10px_rgba(0,0,0,0.06)] md:top-[116px]">
+        <div className="relative overflow-hidden bg-[#111111] px-3 py-3 text-white sm:px-4">
           <div
             aria-hidden="true"
             className="pointer-events-none absolute -right-12 -top-16 h-32 w-32 rounded-full bg-white/10 blur-2xl"
           />
           <div className="relative flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div className="min-w-0 flex-1">
-              <div className="flex min-w-0 items-center gap-2">
-                {organizationLogoUrl ? (
-                  <div className="flex h-8 max-w-[140px] shrink-0 items-center overflow-hidden rounded-md border border-white/15 bg-white/10 px-2">
-                    <img
-                      src={organizationLogoUrl}
-                      alt={`${organizationName} logo`}
-                      className="block max-h-6 max-w-[120px] w-auto object-contain object-left"
-                    />
-                  </div>
-                ) : null}
-                <p className="min-w-0 truncate text-[9px] font-bold uppercase tracking-[0.16em] text-[#B4C2D1]">
-                  {organizationName}
+            <div className="flex min-w-0 flex-1 items-center gap-3">
+              {organizationLogoUrl ? (
+                <div className="flex h-[52px] w-[145px] shrink-0 items-center justify-center overflow-hidden rounded-md bg-white p-0.5">
+                  <img
+                    src={organizationLogoUrl}
+                    alt={`${organizationName} logo`}
+                    className="block max-h-[44px] max-w-full w-auto object-contain"
+                  />
+                </div>
+              ) : null}
+              {organizationLogoUrl ? (
+                <div aria-hidden="true" className="h-10 shrink-0 border-l border-white/35 pl-3" />
+              ) : null}
+              <div className="min-w-0 flex-1">
+                <p className="text-[9px] font-bold uppercase tracking-[0.16em] text-white/75">
+                  Organization Agenda
                 </p>
-              </div>
-              <div className="mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                <h1 className="text-xl font-black leading-none tracking-tight sm:text-2xl">
-                  {tableName || "Agenda"}
-                </h1>
-                <p className="text-xs font-semibold text-[#E26D5C] sm:text-sm">
-                  Organization Performance
-                </p>
+                <div className="mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                  <h1 className="text-xl font-black leading-none tracking-tight sm:text-2xl">
+                    {tableName || "Agenda"}
+                  </h1>
+                  <p className="text-xs font-semibold text-[#D6C08A] sm:text-sm">
+                    Organization Performance
+                  </p>
+                </div>
               </div>
             </div>
             <div className="ml-1 flex h-[52px] min-w-[80px] shrink-0 items-center justify-end overflow-hidden px-0 py-0">
@@ -661,7 +664,7 @@ export default function IndieOrthoAgenda({
                 and are not tied to a performance month.
               </p>
               <p className="mt-2 text-xs text-gray-600">
-                <span className="font-bold text-[#082550]">Last Updated:</span>{" "}
+                <span className="font-bold text-[#111111]">Last Updated:</span>{" "}
                 {formatDateTime(lastUpdated)}
               </p>
             </div>
@@ -672,7 +675,7 @@ export default function IndieOrthoAgenda({
                     ? "text-red-700"
                     : saveStatus === "saved"
                       ? "text-emerald-700"
-                      : "text-[#082550]"
+                      : "text-[#111111]"
                 }`}
                 role="status"
                 aria-live="polite"
@@ -693,7 +696,7 @@ export default function IndieOrthoAgenda({
                   type="button"
                   disabled={reloading}
                   onClick={retrySave}
-                  className="inline-flex items-center justify-center rounded-lg border border-[#E26D5C] bg-white px-3 py-1.5 text-xs font-semibold text-[#082550] transition hover:bg-[#E9F4F8] disabled:cursor-not-allowed disabled:opacity-40"
+                  className="inline-flex items-center justify-center rounded-lg border border-[#B89B5E] bg-white px-3 py-1.5 text-xs font-semibold text-[#111111] transition hover:bg-[#F7F5EF] disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   Retry Save
                 </button>
@@ -708,7 +711,7 @@ export default function IndieOrthoAgenda({
                   saveStatus === "error"
                 }
                 onClick={() => void handleRefresh()}
-                className={`${BUTTON_CLASS} border-[#B4C2D1] bg-white text-[#082550]`}
+                className={`${BUTTON_CLASS} border-[#B4C2D1] bg-white text-[#111111]`}
               >
                 {reloading ? "Reloading..." : "Reload Saved Board"}
               </button>
@@ -732,9 +735,9 @@ export default function IndieOrthoAgenda({
       {notice && !error && (
         <div
           role="status"
-          className="rounded-xl border border-[#B4C2D1] bg-[#E9F4F8] px-3 py-2"
+          className="rounded-xl border border-[#B4C2D1] bg-[#F7F5EF] px-3 py-2"
         >
-          <p className="text-sm font-medium text-[#082550]">{notice}</p>
+          <p className="text-sm font-medium text-[#111111]">{notice}</p>
         </div>
       )}
 
@@ -753,7 +756,7 @@ export default function IndieOrthoAgenda({
 
         <div className="overflow-x-auto">
           <table className="w-full min-w-[560px] border-collapse text-left text-sm">
-            <thead className="bg-[#082550] text-white">
+            <thead className="bg-[#111111] text-white">
               <tr>
                 <th className="w-12 px-3 py-2 text-xs">#</th>
                 <th className="px-3 py-2 text-xs">Wins</th>
@@ -766,7 +769,7 @@ export default function IndieOrthoAgenda({
               {board.wins.map((row, index) => (
                 <tr
                   key={row.id}
-                  className={index % 2 ? "bg-[#F7F9FB]" : ""}
+                  className={index % 2 ? "bg-[#FAFAF8]" : ""}
                 >
                   <td className="px-3 py-1.5 text-xs text-gray-500">
                     {index + 1}
@@ -849,7 +852,7 @@ export default function IndieOrthoAgenda({
 
         <div className="overflow-x-auto">
           <table className="w-full min-w-[850px] border-collapse text-left text-sm">
-            <thead className="bg-[#082550] text-white">
+            <thead className="bg-[#111111] text-white">
               <tr>
                 <th className="px-3 py-2 text-xs">Rocks</th>
                 <th className="px-3 py-2 text-xs">Target</th>
@@ -943,7 +946,7 @@ export default function IndieOrthoAgenda({
 
         <div className="overflow-x-auto">
           <table className="w-full min-w-[850px] border-collapse text-left text-sm">
-            <thead className="bg-[#082550] text-white">
+            <thead className="bg-[#111111] text-white">
               <tr>
                 <th className="w-56 px-3 py-2 text-xs">Name</th>
                 <th className="px-3 py-2 text-xs">Where I Need Help</th>
@@ -1025,7 +1028,7 @@ export default function IndieOrthoAgenda({
 
         <div className="overflow-x-auto">
           <table className="w-full min-w-[650px] border-collapse text-left text-sm">
-            <thead className="bg-[#082550] text-white">
+            <thead className="bg-[#111111] text-white">
               <tr>
                 <th className="px-3 py-2 text-xs">Item</th>
                 <th className="px-3 py-2 text-xs">Remarks</th>
@@ -1082,7 +1085,7 @@ export default function IndieOrthoAgenda({
         <p className="text-[11px] text-gray-500">
           CascadEffects Operations Project Management
         </p>
-        <p className="text-[11px] font-medium text-[#082550]/70">
+        <p className="text-[11px] font-medium text-[#111111]/70">
           Last successful save: {formatDateTime(lastUpdated)}
         </p>
       </div>

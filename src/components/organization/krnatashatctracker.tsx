@@ -362,48 +362,81 @@ export default function KRNatashaTcTracker({
             className="sticky z-30 overflow-hidden rounded-xl border border-[#d5d9df] bg-white shadow-md"
             style={{ top: `${stickyTopPx}px` }}
           >
-          <div className="flex flex-col gap-4 bg-[#FFDE1A] px-4 py-4 text-[#202020] sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <p className="text-xs font-bold uppercase tracking-[0.16em]">Kirkland &amp; Redmond Orthodontics</p>
-              <h1 className="mt-1 text-2xl font-bold">Natasha TC Tracker</h1>
-              <p className="mt-1 text-sm text-[#353535]">Operational treatment coordination tracker</p>
-            </div>
-            <div className="flex flex-wrap items-end gap-3">
-              <label className="grid gap-1 text-xs font-semibold">
-                Reporting Year
-                <select
-                  value={year}
-                  onChange={(event) => changePeriod(Number(event.target.value), quarter)}
-                  className="min-w-24 rounded-md border border-black/20 bg-white px-3 py-2 text-sm text-black"
-                >
-                  {Array.from({ length: 21 }, (_, index) => initialYear - 10 + index).map((item) => (
-                    <option key={item} value={item}>{item}</option>
-                  ))}
-                </select>
-              </label>
-              <label className="grid gap-1 text-xs font-semibold">
-                Quarter
-                <select
-                  value={quarter}
-                  onChange={(event) => changePeriod(year, Number(event.target.value) as KRTcQuarter)}
-                  className="min-w-28 rounded-md border border-black/20 bg-white px-3 py-2 text-sm text-black"
-                >
-                  {[1, 2, 3, 4].map((item) => (
-                    <option key={item} value={item}>Q{item}</option>
-                  ))}
-                </select>
-              </label>
-              {canEdit && (
-                <button
-                  type="button"
-                  onClick={() => setEditing((value) => !value)}
-                  className="rounded-md border border-[#8D9AA7] bg-[#B4C2D1] px-4 py-2 text-sm font-bold text-[#272D2C] hover:bg-[#A5B5C5]" style={{ color: "#272D2C", backgroundColor: "#B4C2D1" }}
-                >
-                  {editing ? "Finish Editing" : "Edit Tracker"}
-                </button>
-              )}
+          <div className="bg-[#FFDE1A] px-4 py-3 text-[#202020] sm:px-5">
+            <div className="flex min-h-[60px] min-w-0 flex-wrap items-center gap-4 sm:flex-nowrap sm:gap-5">
+              <div className="flex h-[60px] w-[150px] shrink-0 items-center justify-center overflow-hidden rounded-md border border-black/10 bg-white px-2.5">
+                <img
+                  src="/logos/kirkland-redmond.webp"
+                  alt="Kirkland & Redmond Orthodontics"
+                  className="block max-h-[52px] max-w-full w-auto object-contain"
+                />
+              </div>
+
+              <div aria-hidden="true" className="h-14 w-px shrink-0 bg-black/40" />
+
+              <div className="min-w-[220px] flex-1">
+                <p className="truncate text-[11px] font-bold uppercase leading-tight tracking-[0.14em] text-[#272D2C]">
+                  Kirkland &amp; Redmond Orthodontics
+                </p>
+                <h1 className="mt-1 truncate text-2xl font-black leading-tight tracking-tight text-[#202020]">
+                  Natasha TC Tracker
+                </h1>
+                <p className="mt-0.5 truncate text-xs leading-tight text-[#353535] sm:text-sm">
+                  Operational treatment coordination tracker
+                </p>
+              </div>
+
+              <div className="ml-auto flex shrink-0 flex-wrap items-end gap-3">
+                <label className="grid gap-1 text-[11px] font-semibold leading-tight text-[#272D2C]">
+                  Reporting Year
+                  <select
+                    value={year}
+                    onChange={(event) => changePeriod(Number(event.target.value), quarter)}
+                    className="min-w-24 rounded-md border border-black/20 bg-white px-3 py-2 text-sm text-black"
+                  >
+                    {Array.from({ length: 21 }, (_, index) => initialYear - 10 + index).map((item) => (
+                      <option key={item} value={item}>{item}</option>
+                    ))}
+                  </select>
+                </label>
+
+                <label className="grid gap-1 text-[11px] font-semibold leading-tight text-[#272D2C]">
+                  Quarter
+                  <select
+                    value={quarter}
+                    onChange={(event) => changePeriod(year, Number(event.target.value) as KRTcQuarter)}
+                    className="min-w-24 rounded-md border border-black/20 bg-white px-3 py-2 text-sm text-black"
+                  >
+                    {[1, 2, 3, 4].map((item) => (
+                      <option key={item} value={item}>Q{item}</option>
+                    ))}
+                  </select>
+                </label>
+
+                {canEdit && (
+                  <button
+                    type="button"
+                    onClick={() => setEditing((value) => !value)}
+                    className="rounded-md border border-[#8D9AA7] bg-[#B4C2D1] px-4 py-2.5 text-sm font-bold text-[#272D2C] hover:bg-[#A5B5C5]"
+                    style={{ color: "#272D2C", backgroundColor: "#B4C2D1" }}
+                  >
+                    {editing ? "Finish Editing" : "Edit Tracker"}
+                  </button>
+                )}
+              </div>
+
+              <div aria-hidden="true" className="h-14 w-px shrink-0 bg-black/40" />
+
+              <div className="flex h-[60px] w-[100px] shrink-0 items-center justify-center overflow-hidden">
+                <img
+                  src="/logos/CECleanlogo.webp"
+                  alt="CascadEffects"
+                  className="block max-h-[56px] max-w-[100px] w-auto object-contain"
+                />
+              </div>
             </div>
           </div>
+
           <div className="grid gap-3 px-4 py-3 sm:grid-cols-3 text-center">
             <div className="text-center">
               <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Quarter</p>

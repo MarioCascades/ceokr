@@ -6,6 +6,7 @@ import {
   editCustomTable,
   provisionIndieOrthoAgenda,
   provisionRetainAgenda,
+  provisionKRTcTrackers,
 } from "@/services/customtableservice";
 import type {
   CreateCustomTableDefinitionInput,
@@ -46,6 +47,16 @@ export type ProvisionRetainAgendaActionResult =
   | {
       success: true;
       table: CustomTableDefinition;
+    }
+  | {
+      success: false;
+      error: string;
+    };
+
+export type ProvisionKRTcTrackersActionResult =
+  | {
+      success: true;
+      tables: CustomTableDefinition[];
     }
   | {
       success: false;
@@ -346,3 +357,33 @@ export async function provisionRetainAgendaAction(): Promise<ProvisionRetainAgen
   }
 }
 
+
+
+/**
+ * Provisions the two K&R TC Tracker definitions. The service fixes
+ * the organization ID and restricts this operation to Platform Super Admins.
+ */
+export async function provisionKRTcTrackersAction(): Promise<ProvisionKRTcTrackersActionResult> {
+  try {
+    const tables = await provisionKRTcTrackers();
+    const organizationId = "717ac467-67e6-40e6-b6e8-16da9c3270c6";
+
+    revalidatePath(
+      `/organization/customtables?organizationId=${encodeURIComponent(
+        organizationId
+      )}`
+    );
+    revalidatePath("/organization/customtables");
+    revalidatePath("/runtime");
+
+    return { success: true, tables };
+  } catch (error) {
+    return {
+      success: false,
+      error:
+        error instanceof Error
+          ? error.message
+          : "Unable to provision the K&R TC Trackers. Please try again.",
+    };
+  }
+}

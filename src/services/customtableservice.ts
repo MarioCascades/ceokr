@@ -612,6 +612,89 @@ export async function provisionAutographOrthoAgenda(): Promise<CustomTableDefini
   }
 }
 
+/**
+ * Provision the two K&R TC Trackers as independently manageable
+ * operational table definitions. Tracker records remain in the
+ * dedicated kr_tc_tracker_records domain table.
+ */
+export async function provisionKRTcTrackers(): Promise<CustomTableDefinition[]> {
+  const organizationId = "717ac467-67e6-40e6-b6e8-16da9c3270c6";
+
+  await requireCustomTableProvisioning(organizationId);
+
+  const trackerDefinitions = [
+    {
+      tableKey: "KRTcNatasha",
+      runtimeTabKey: "KRTcNatasha",
+      name: "Natasha TC Tracker",
+      description:
+        "K&R operational TC Tracker for Natasha. Tracker records are stored separately from Custom Table rows and Runtime Performance Sheets.",
+    },
+    {
+      tableKey: "KRTcMegan",
+      runtimeTabKey: "KRTcMegan",
+      name: "Megan TC Tracker",
+      description:
+        "K&R operational TC Tracker for Megan. Tracker records are stored separately from Custom Table rows and Runtime Performance Sheets.",
+    },
+  ] as const;
+
+  const provisioned: CustomTableDefinition[] = [];
+
+  for (const tracker of trackerDefinitions) {
+    const existing = await findCustomTableDefinitionByKey(
+      organizationId,
+      tracker.tableKey
+    );
+
+    if (existing) {
+      if (existing.persistenceMode !== "current_state") {
+        throw new Error(
+          `${tracker.name} exists with an incompatible persistence mode. No existing definition or tracker records were changed.`
+        );
+      }
+
+      // Preserve an administrator's current enabled/disabled choice.
+      provisioned.push(existing);
+      continue;
+    }
+
+    try {
+      provisioned.push(
+        await createCustomTableDefinition({
+          organizationId,
+          tableKey: tracker.tableKey,
+          name: tracker.name,
+          description: tracker.description,
+          runtimeTabKey: tracker.runtimeTabKey,
+          isEnabled: true,
+        })
+      );
+    } catch (error) {
+      // A concurrent provisioning attempt may have created this key.
+      const createdByConcurrentRequest =
+        await findCustomTableDefinitionByKey(
+          organizationId,
+          tracker.tableKey
+        );
+
+      if (!createdByConcurrentRequest) {
+        throw error;
+      }
+
+      if (createdByConcurrentRequest.persistenceMode !== "current_state") {
+        throw new Error(
+          `${tracker.name} exists with an incompatible persistence mode. No existing definition or tracker records were changed.`
+        );
+      }
+
+      provisioned.push(createdByConcurrentRequest);
+    }
+  }
+
+  return provisioned;
+}
+
 export async function editCustomTable(
   organizationId: string,
   tableDefinitionId: string,
