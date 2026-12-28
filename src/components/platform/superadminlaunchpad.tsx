@@ -357,7 +357,7 @@ export default function SuperAdminLaunchpad({
         {/* CascadEffects Corporate Brand */}
         <div className="mt-5 flex justify-center">
           <Image
-            src="/logos/CECleanlogoNavy.webp"
+            src="/logos/CECleanlogonavy.webp"
             alt="CascadEffects"
             width={150}
             height={117}

@@ -410,7 +410,7 @@ export default async function LoginPage({
         >
 
           <Image
-            src="/logos/CECleanlogoNavy.webp"
+            src="/logos/CECleanlogonavy.webp"
             alt="CascadEffects"
             width={620}
             height={180}
