@@ -52,8 +52,7 @@ const STATUS_GROUPS = [
 ] as const;
 
 const EXTRA_COLUMNS = [
-  { label: "STATUS", key: "field_33" },
-  { label: "Location", key: "field_34" }
+  { label: "STATUS", key: "field_33" }
 ] as const;
 
 const MONTH_NAMES = [

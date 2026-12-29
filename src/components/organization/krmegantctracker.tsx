@@ -49,9 +49,7 @@ const STATUS_GROUPS = [
   { label: "OBS Ready to Start", key: "obs", fields: [{ field: "field_28", label: "BOOKED START" }, { field: "field_29", label: "PENDING" }, { field: "field_30", label: "OBSERVATION" }, { field: "field_31", label: "SPECIALIST" }, { field: "field_32", label: "NO TX RECOMMENDED" }] }
 ] as const;
 
-const EXTRA_COLUMNS = [
-  { label: "Location", key: "field_33" }
-] as const;
+const EXTRA_COLUMNS: ReadonlyArray<{ label: string; key: string }> = [];
 
 const MONTH_NAMES = [
   "January", "February", "March", "April", "May", "June",
