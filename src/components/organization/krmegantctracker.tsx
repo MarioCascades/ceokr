@@ -519,7 +519,7 @@ export default function KRMeganTcTracker({
                 </div>
 
                 <div className="overflow-x-auto">
-                  <table className="min-w-[1500px] border-collapse text-xs text-slate-900" style={{ color: "#1F2937" }}>
+                  <table className="w-full min-w-[1500px] border-collapse text-xs text-slate-900" style={{ width: "100%", color: "#1F2937" }}>
                     <thead>
                       <tr className="bg-[#FFDE1A] text-black" style={{ backgroundColor: "#FFDE1A", color: "#000000" }}>
                         <th colSpan={BASE_COLUMNS.length} className="sticky left-0 z-30 border border-black/20 bg-[#FFDE1A] px-3 py-3 text-left font-bold text-black" style={{ backgroundColor: "#FFDE1A", color: "#000000" }}>New Patient Exams</th>

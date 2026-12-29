@@ -51,10 +51,6 @@ const STATUS_GROUPS = [
   { label: "OBS Ready to Start", key: "obs", fields: [{ field: "field_29", label: "SDS" }, { field: "field_30", label: "PENDING" }, { field: "field_31", label: "NON SAME DAY START" }, { field: "field_32", label: "SPECIALIST" }] }
 ] as const;
 
-const EXTRA_COLUMNS = [
-  { label: "STATUS", key: "field_33" }
-] as const;
-
 const MONTH_NAMES = [
   "January", "February", "March", "April", "May", "June",
   "July", "August", "September", "October", "November", "December",
@@ -532,9 +528,6 @@ export default function KRNatashaTcTracker({
                         {STATUS_GROUPS.map((group) => (
                           <th key={group.key} className="border border-black/20 bg-[#FFDE1A] px-3 py-3 text-center font-bold text-black" style={{ backgroundColor: "#FFDE1A", color: "#000000" }}>{group.label}</th>
                         ))}
-                        {EXTRA_COLUMNS.map((column) => (
-                          <th key={column.key} className="border border-black/20 bg-[#FFDE1A] px-3 py-3 text-center font-bold text-black" style={{ backgroundColor: "#FFDE1A", color: "#000000" }}>{column.label}</th>
-                        ))}
                         <th className="border border-black/20 bg-[#FFDE1A] px-3 py-3 text-center font-bold text-black">Remarks</th>
                       </tr>
                       <tr className="bg-[#B4C2D1] text-[#272D2C]" style={{ backgroundColor: "#B4C2D1", color: "#272D2C" }}>
@@ -544,9 +537,6 @@ export default function KRNatashaTcTracker({
                         {STATUS_GROUPS.map((group) => (
                           <th key={group.key} className="min-w-52 border border-[#8D9AA7] px-3 py-3 text-left font-bold text-[#272D2C]">Status selection</th>
                         ))}
-                        {EXTRA_COLUMNS.map((column) => (
-                          <th key={column.key} className="min-w-36 border border-[#8D9AA7] px-3 py-3 text-left font-bold text-[#272D2C]">{column.label}</th>
-                        ))}
                         <th className="min-w-56 border border-[#8D9AA7] px-3 py-3 text-left font-bold text-[#272D2C]">Remarks</th>
                         {editing && canEdit && <th className="min-w-28 border border-[#8D9AA7] px-3 py-3 text-left font-bold text-[#272D2C]">Actions</th>}
                       </tr>
@@ -554,7 +544,7 @@ export default function KRNatashaTcTracker({
                     <tbody>
                       {monthRows.length === 0 ? (
                         <tr>
-                          <td colSpan={BASE_COLUMNS.length + STATUS_GROUPS.length + EXTRA_COLUMNS.length + 1 + (editing && canEdit ? 1 : 0)} className="px-4 py-8 text-center text-sm text-slate-500">
+                          <td colSpan={BASE_COLUMNS.length + STATUS_GROUPS.length + 1 + (editing && canEdit ? 1 : 0)} className="px-4 py-8 text-center text-sm text-slate-500">
                             No patient records for {MONTH_NAMES[month - 1]} {year}.
                           </td>
                         </tr>
@@ -605,17 +595,6 @@ export default function KRNatashaTcTracker({
                               </td>
                             );
                           })}
-                          {EXTRA_COLUMNS.map((column) => (
-                            <td key={column.key} className="min-w-36 border-b border-r border-slate-300 px-2 py-2">
-                              <input
-                                aria-label={`${column.label} for ${row.patientName || "new patient"}`}
-                                value={String(row.rowData[column.key] ?? "")}
-                                disabled={!editing || !canEdit}
-                                onChange={(event) => updateRow(index, (current) => ({ ...current, rowData: { ...current.rowData, [column.key]: event.target.value } }))}
-                                className="w-full min-w-28 rounded border border-slate-400 bg-white px-2 py-1.5 text-xs font-medium text-slate-950 disabled:border-transparent disabled:bg-transparent disabled:text-slate-900 disabled:opacity-100"
-                              />
-                            </td>
-                          ))}
                           <td className="min-w-56 border-b border-r border-slate-300 px-2 py-2">
                             <textarea
                               aria-label={`Remarks for ${row.patientName || "new patient"}`}
